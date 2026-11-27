@@ -505,14 +505,21 @@
 
   /* ================= Layout ================= */
   const NAV = [
-    { href: "index.html", label: "Home", icon: "home", key: "home" },
+    { href: "index.html", label: "Home", icon: "home", key: "home", group: "Discover" },
     { href: "leaderboard.html", label: "Leaderboard", icon: "trophy", key: "leaderboard" },
-    { href: "teams.html", label: "Teams", icon: "users", key: "teams" },
+    { href: "index.html?tab=watchlist", label: "Watchlist", icon: "star", key: "watchlist" },
+    { href: "teams.html", label: "Teams", icon: "users", key: "teams", group: "Community" },
     { href: "post.html", label: "Post", icon: "edit", key: "post" },
     { href: "messages.html", label: "Messages", icon: "chat", key: "messages" },
-    { href: "index.html?tab=watchlist", label: "Watchlist", icon: "star", key: "watchlist" },
-    { href: "profile.html", label: "Profile", icon: "user", key: "profile" },
+    { href: "profile.html", label: "Profile", icon: "user", key: "profile", group: "You" },
     { href: "about.html", label: "How it works", icon: "info", key: "about" },
+  ];
+  const TABBAR = [
+    { href: "index.html", label: "Home", icon: "home", key: "home" },
+    { href: "leaderboard.html", label: "Leaders", icon: "trophy", key: "leaderboard" },
+    { href: "post.html", label: "Post", icon: "edit", key: "post" },
+    { href: "messages.html", label: "Chat", icon: "chat", key: "messages" },
+    { href: "profile.html", label: "Profile", icon: "user", key: "profile" },
   ];
   F.layout = (active) => {
     const body = document.body;
@@ -524,7 +531,8 @@
     const app = F.h(`<div class="app">
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="index.html"><span class="brand-mark">${F.logo}</span><span class="brand-name">${F.esc(CFG.siteName)}</span></a>
-        <nav class="nav">${NAV.map((n) => `<a href="${n.href}" class="${n.key === active ? "active" : ""}" data-nav="${n.key}">${F.icons[n.icon]}${n.label}</a>`).join("")}</nav>
+        <nav class="nav">${NAV.map((n) => `${n.group ? `<div class="nav-label">${n.group}</div>` : ""}<a href="${n.href}" class="${n.key === active ? "active" : ""}" data-nav="${n.key}">${F.icons[n.icon]}${n.label}</a>`).join("")}</nav>
+        <div class="side-invite" id="side-invite"><b>Invite friends</b><span>Earn +100 XP for every friend who joins ${F.esc(CFG.siteName)}.</span><button type="button" id="side-invite-btn">Copy invite link</button></div>
         <div class="sidebar-foot">
           ${socials ? `<div class="socials">${socials}</div>` : ""}
           <div class="links"><a href="about.html#faq">FAQ</a><a href="about.html#terms">Terms</a><a href="about.html#risk">Risk</a></div>
@@ -535,9 +543,10 @@
         <header class="topbar">
           <button class="menu-btn" id="menu-btn" aria-label="Menu">${F.icons.menu}</button>
           <div class="search" id="search">${F.icons.search}<input id="search-input" placeholder="Search coins or paste a contract / wallet address" autocomplete="off"><kbd>/</kbd></div>
-          <div class="topbar-right"><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div></div>
+          <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div></div>
         </header>
         <main class="content" id="content"></main>
+        <nav class="tabbar" id="tabbar">${TABBAR.map((n) => `<a href="${n.href}" class="${n.key === active ? "active" : ""}">${F.icons[n.icon]}<span>${n.label}</span></a>`).join("")}</nav>
         <footer class="footer">${footSocials ? `<div class="foot-socials"><b>Follow ${F.esc(CFG.siteName)}</b>${footSocials}</div>` : ""}<span>Market data: DEX Screener & GeckoTerminal · Swaps routed by Jupiter</span><span>Meme coins are extremely risky. Only trade what you can afford to lose.</span></footer>
       </div></div>`);
     F.$("#content", app).appendChild(content);
@@ -552,6 +561,20 @@
     };
     F.renderWallet();
     setupSearch();
+    // sidebar invite card + SOL price chip (helpers live in extras.js, loaded after this file)
+    F.$("#side-invite-btn").onclick = async () => {
+      const link = F.inviteLink ? F.inviteLink() : location.origin + location.pathname.replace(/[^/]*$/, "");
+      if (!/[?&]ref=/.test(link)) return F.toast("Connect your wallet first", "Your personal invite link (+100 XP per friend) appears once you're signed in.", "warn");
+      try { await navigator.clipboard.writeText(link); F.toast("Invite link copied", F.esc(link)); } catch { F.toast("Your invite link", F.esc(link)); }
+    };
+    const solChip = async () => {
+      if (!F.solUsd) return;
+      const p = await F.solUsd();
+      if (!p) return;
+      F.$("#sol-px").textContent = "$" + p.toFixed(2);
+      F.$("#sol-chip").classList.remove("hidden");
+    };
+    setTimeout(solChip, 600); setInterval(solChip, 300000);
     welcome();
     // eager reconnect
     const last = F.store.get("wallet", null);
@@ -609,19 +632,24 @@
 
   /* ---------------- shared coin card ---------------- */
   F.coinCard = (c) => `<a class="card" href="coin.html?c=${c.mint}">
-    <img class="thumb" loading="lazy" src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}">
-    <div class="info">
-      <div class="name">${F.esc(c.name)}</div>
-      <div class="ticker">$${F.esc(c.symbol)}</div>
-      <div class="meta">
-        ${c.featured ? '<span class="badge blue">Featured</span>' : ""}
-        ${c.onCurve ? '<span class="badge blue">Bonding curve</span>' : c.isPump ? '<span class="badge">Graduated</span>' : `<span class="badge">${F.esc(c.dexId)}</span>`}
-        ${c.cto ? '<span class="badge warn">CTO</span>' : ""}
-        <span>${F.ago(c.createdAt)} ago</span>
-        <span>· ${F.pct(c.chg.h24)}</span>
+    <div class="card-top">
+      <img class="thumb" loading="lazy" src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}">
+      <div class="info">
+        <div class="name">${F.esc(c.name)}</div>
+        <div class="sub"><span class="ticker">$${F.esc(c.symbol)}</span><span class="sep">·</span><span>${F.ago(c.createdAt)} ago</span></div>
+        <div class="meta">
+          ${c.featured ? '<span class="badge blue">Featured</span>' : ""}
+          ${c.onCurve ? '<span class="badge blue">Bonding curve</span>' : c.isPump ? '<span class="badge green">Graduated</span>' : `<span class="badge">${F.esc(c.dexId)}</span>`}
+          ${c.cto ? '<span class="badge warn">CTO</span>' : ""}
+        </div>
       </div>
-      ${c.description ? `<div class="desc">${F.esc(c.description)}</div>` : ""}
-      <div class="mc"><span class="muted">MC</span><b>${F.usd(c.mcap)}</b>${c.progress != null ? `<div class="progress" title="${c.progress.toFixed(0)}% to graduation"><i style="width:${c.progress}%"></i></div>` : `<span class="muted" style="margin-left:auto">Vol ${F.usd(c.vol.h24)}</span>`}</div>
+    </div>
+    ${c.description ? `<div class="desc">${F.esc(c.description)}</div>` : ""}
+    ${c.progress != null ? `<div class="curve-mini"><div class="cm-top"><span>Bonding curve</span><b>${c.progress.toFixed(0)}%</b></div><div class="progress"><i style="width:${c.progress}%"></i></div></div>` : ""}
+    <div class="card-foot">
+      <div class="kv"><span>MC</span><b>${F.usd(c.mcap)}</b></div>
+      <div class="kv"><span>Vol 24h</span><b>${F.usd(c.vol.h24)}</b></div>
+      <div class="kv"><span>24h</span><b>${F.pct(c.chg.h24)}</b></div>
     </div>${F.starBtn(c.mint)}${F.qbBtn ? F.qbBtn(c) : ""}</a>`;
 
   F.coinRow = (c, i) => `<tr data-href="coin.html?c=${c.mint}" style="cursor:pointer">

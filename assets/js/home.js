@@ -5,7 +5,7 @@
   const root = F.$("#home");
 
   const TABS = [
-    { id: "trending", label: "🔥 Trending" },
+    { id: "trending", label: F.icons.flame + "Trending" },
     { id: "new", label: "New" },
     { id: "graduating", label: "About to graduate" },
     { id: "gainers", label: "Top gainers" },
@@ -28,8 +28,8 @@
   if (!TABS.some((t) => t.id === state.tab)) state.tab = "trending";
 
   root.innerHTML = `
-    <div class="section-title"><h2><span class="live-dot"></span>Now trending</h2><span class="muted" id="updated"></span></div>
-    <div class="hero" id="hero">${Array(4).fill('<div class="skeleton" style="height:170px"></div>').join("")}</div>
+    <div class="section-title"><h2>Now trending<span class="live-dot"></span></h2><span class="muted" id="updated"></span></div>
+    <div class="hero" id="hero">${Array(8).fill('<div class="skeleton" style="height:72px"></div>').join("")}</div>
     <div id="flowtrend" class="hidden">
       <div class="section-title"><h2>🌊 Trending on ${F.esc(F.cfg.siteName)}</h2><span class="muted" style="font-size:12px">Most posted about & traded by members · 24h</span></div>
       <div class="flow-trend" id="flowtrend-row"></div>
@@ -87,9 +87,11 @@
   function renderHero() {
     const top = state.coins.slice().sort((a, b) => ((b.vol.h1 || 0) + (b.boosts || 0) * 50) - ((a.vol.h1 || 0) + (a.boosts || 0) * 50)).slice(0, 8);
     F.$("#hero").innerHTML = top.map((c, i) => `<a class="hero-card" href="coin.html?c=${c.mint}">
-      <div class="bg" style="background-image:url('${F.esc(c.header || c.image || F.avatar(c.mint))}')"></div><div class="shade"></div>
-      <span class="rank">#${i + 1}</span>
-      <div class="body"><img src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}"><div style="min-width:0"><div class="nm">${F.esc(c.name)}</div><div class="sub">MC ${F.usd(c.mcap)}</div></div><div class="chg">${F.pct(c.chg.h1)}<div class="muted" style="font-size:11px;font-weight:500;text-align:right">1h</div></div></div>
+      <div class="bg" style="background-image:url('${F.esc(c.image || c.header || F.avatar(c.mint))}')"></div>
+      <span class="rank mono">#${i + 1}</span>
+      <img src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}">
+      <div class="hc-info"><div class="nm">${F.esc(c.name)}</div><div class="sub mono">MC ${F.usd(c.mcap)}</div></div>
+      <div class="chg ${(c.chg.h1 || 0) >= 0 ? "pos up" : "neg down"}" title="1h change">${c.chg.h1 == null ? "—" : (c.chg.h1 >= 0 ? "+" : "") + c.chg.h1.toFixed(Math.abs(c.chg.h1) >= 100 ? 0 : 1) + "%"}</div>
     </a>`).join("") || "";
   }
 
@@ -98,7 +100,7 @@
     F.$$(".view-toggle button").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
     const box = F.$("#list");
     if (state.loading && !state.coins.length && state.tab !== "watchlist") {
-      box.innerHTML = `<div class="grid">${Array(9).fill('<div class="skeleton" style="height:134px"></div>').join("")}</div>`;
+      box.innerHTML = `<div class="grid">${Array(9).fill('<div class="skeleton" style="height:210px"></div>').join("")}</div>`;
       return;
     }
     if (state.error && !state.coins.length && state.tab !== "watchlist") {

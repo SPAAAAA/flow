@@ -108,18 +108,18 @@
   function circleImg(ctx, im, x, y, d, fallbackText, bg) {
     ctx.save(); ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
     if (im) { const s = Math.max(d / im.width, d / im.height); ctx.drawImage(im, x + (d - im.width * s) / 2, y + (d - im.height * s) / 2, im.width * s, im.height * s); }
-    else { ctx.fillStyle = bg || "#232734"; ctx.fillRect(x, y, d, d); ctx.fillStyle = "#eceef4"; ctx.font = `800 ${d * 0.42}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((fallbackText || "?").slice(0, 2).toUpperCase(), x + d / 2, y + d / 2 + 2); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
+    else { ctx.fillStyle = bg || "#232734"; ctx.fillRect(x, y, d, d); ctx.fillStyle = "#eceef4"; ctx.font = `800 ${d * 0.42}px Geist, Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((fallbackText || "?").slice(0, 2).toUpperCase(), x + d / 2, y + d / 2 + 2); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
     ctx.restore();
   }
-  function fit(ctx, text, max, size, weight = 800) { let s = size; do { ctx.font = `${weight} ${s}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; s -= 4; } while (ctx.measureText(text).width > max && s > 20); }
+  function fit(ctx, text, max, size, weight = 800) { let s = size; do { ctx.font = `${weight} ${s}px Geist, Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; s -= 4; } while (ctx.measureText(text).width > max && s > 20); }
   // opts: { tag, big, up, line1, line2, coin:{image,symbol,name}, user:{name,avatar} }
   F.shareCard = async (o) => {
-    try { await Promise.all([document.fonts.load("800 100px Inter"), document.fonts.load("600 30px Inter")]); } catch {}
+    try { await Promise.all([document.fonts.load("800 100px Geist"), document.fonts.load("600 30px Geist")]); } catch {}
     const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
-    const upC = "#3d8bff", dnC = "#ff4d6a", col = o.up === false ? dnC : upC;
+    const upC = "#1fd18e", dnC = "#ff4f6d", col = o.up === false ? dnC : upC;
     ctx.fillStyle = "#0c0d12"; ctx.fillRect(0, 0, W, H);
-    let g = ctx.createRadialGradient(W - 180, 120, 20, W - 180, 120, 620); g.addColorStop(0, o.up === false ? "rgba(255,77,106,.30)" : "rgba(61,139,255,.38)"); g.addColorStop(1, "rgba(12,13,18,0)");
+    let g = ctx.createRadialGradient(W - 180, 120, 20, W - 180, 120, 620); g.addColorStop(0, o.up === false ? "rgba(255,79,109,.30)" : "rgba(31,209,142,.30)"); g.addColorStop(1, "rgba(12,13,18,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     g = ctx.createRadialGradient(80, H, 10, 80, H, 520); g.addColorStop(0, "rgba(61,139,255,.16)"); g.addColorStop(1, "rgba(12,13,18,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -130,24 +130,24 @@
     rr(ctx, 64, 52, 56, 56, 14); ctx.fillStyle = "#3d8bff"; ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.lineCap = "round";
     for (const dy of [-9, 5]) { ctx.beginPath(); ctx.moveTo(76, 80 + dy); ctx.bezierCurveTo(86, 70 + dy, 96, 90 + dy, 108, 78 + dy); ctx.stroke(); }
-    ctx.fillStyle = "#eceef4"; ctx.font = "800 40px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText("FLOW", 136, 94);
-    if (o.tag) { ctx.font = "700 22px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; const tw = ctx.measureText(o.tag).width + 36; rr(ctx, W - 64 - tw, 58, tw, 44, 22); ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#b9bdcb"; ctx.fillText(o.tag, W - 64 - tw + 18, 88); }
+    ctx.fillStyle = "#eceef4"; ctx.font = "800 40px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText("FLOW", 136, 94);
+    if (o.tag) { ctx.font = "700 22px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; const tw = ctx.measureText(o.tag).width + 36; rr(ctx, W - 64 - tw, 58, tw, 44, 22); ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#b9bdcb"; ctx.fillText(o.tag, W - 64 - tw + 18, 88); }
     // coin
     const viaProxy = (u) => (u && /^https?:/.test(u) ? `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=256&h=256&fit=cover&output=png` : null);
     const [cim, uim] = await Promise.all([loadImg(o.coin?.image).then((im) => im || loadImg(viaProxy(o.coin?.image))), loadImg(o.user?.avatar).then((im) => im || loadImg(viaProxy(o.user?.avatar)))]);
     circleImg(ctx, cim, 64, 150, 104, o.coin?.symbol, "#1c1f2a");
     ctx.fillStyle = "#eceef4"; fit(ctx, "$" + (o.coin?.symbol || ""), 700, 62); ctx.fillText("$" + (o.coin?.symbol || ""), 190, 208);
-    ctx.fillStyle = "#7d8294"; ctx.font = "600 26px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText((o.coin?.name || "").slice(0, 40), 192, 244);
+    ctx.fillStyle = "#7d8294"; ctx.font = "600 26px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText((o.coin?.name || "").slice(0, 40), 192, 244);
     // big number
     ctx.fillStyle = col; fit(ctx, o.big, W - 128, 190); ctx.fillText(o.big, 58, 420);
-    ctx.fillStyle = "#b9bdcb"; ctx.font = "600 30px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.fillStyle = "#b9bdcb"; ctx.font = "600 30px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
     if (o.line1) ctx.fillText(o.line1.slice(0, 64), 64, 470);
-    if (o.line2) { ctx.fillStyle = "#7d8294"; ctx.font = "500 24px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText(o.line2.slice(0, 80), 64, 506); }
+    if (o.line2) { ctx.fillStyle = "#7d8294"; ctx.font = "500 24px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText(o.line2.slice(0, 80), 64, 506); }
     // footer
     ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(0, H - 86, W, 1);
     circleImg(ctx, uim, 64, H - 70, 52, o.user?.name, "#232734");
-    ctx.fillStyle = "#eceef4"; ctx.font = "700 26px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText((o.user?.name || "").slice(0, 28), 130, H - 36);
-    ctx.fillStyle = "#7d8294"; ctx.font = "600 24px Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.textAlign = "right";
+    ctx.fillStyle = "#eceef4"; ctx.font = "700 26px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.fillText((o.user?.name || "").slice(0, 28), 130, H - 36);
+    ctx.fillStyle = "#7d8294"; ctx.font = "600 24px Geist, Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"; ctx.textAlign = "right";
     ctx.fillText(siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""), W - 64, H - 36); ctx.textAlign = "left";
     return cv;
   };

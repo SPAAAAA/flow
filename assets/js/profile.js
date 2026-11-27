@@ -276,7 +276,7 @@
     const area = `${d} V${y(lo).toFixed(1)} H${x(t0).toFixed(1)} Z`;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg">
         <defs><pattern id="pcdots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.07)"/></pattern>
-          <linearGradient id="pcfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? "#3d8bff" : "#ff4d6a"}" stop-opacity=".22"/><stop offset="1" stop-color="${up ? "#3d8bff" : "#ff4d6a"}" stop-opacity="0"/></linearGradient></defs>
+          <linearGradient id="pcfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? "#1fd18e" : "#ff4f6d"}" stop-opacity=".22"/><stop offset="1" stop-color="${up ? "#1fd18e" : "#ff4f6d"}" stop-opacity="0"/></linearGradient></defs>
         <rect width="${W}" height="${H}" fill="url(#pcdots)"/>
         <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
         <path d="${area}" fill="url(#pcfill)"/>

@@ -200,15 +200,15 @@
     const el = F.$("#chart");
     chart = LightweightCharts.createChart(el, {
       autoSize: true,
-      layout: { background: { color: "transparent" }, textColor: "#8a8fa3", fontFamily: "Inter, sans-serif" },
+      layout: { background: { color: "transparent" }, textColor: "#687186", fontFamily: "Geist Mono, monospace" },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
-      rightPriceScale: { borderColor: "#262a37" },
-      timeScale: { borderColor: "#262a37", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#1b202b" },
+      timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false },
       crosshair: { mode: 0 },
       localization: { priceFormatter: priceFmt },
     });
     candles = chart.addCandlestickSeries({
-      upColor: "#3d8bff", downColor: "#ff4d6a", borderUpColor: "#3d8bff", borderDownColor: "#ff4d6a", wickUpColor: "#3d8bff", wickDownColor: "#ff4d6a",
+      upColor: "#1fd18e", downColor: "#ff4f6d", borderUpColor: "#1fd18e", borderDownColor: "#ff4f6d", wickUpColor: "#1fd18e", wickDownColor: "#ff4f6d",
       priceFormat: { type: "custom", formatter: priceFmt, minMove: 1e-12 },
     });
     volume = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" } });
@@ -233,7 +233,7 @@
       const data = await F.gecko.ohlcv(c.pair, tf, agg);
       if (!data.length) throw new Error("no candles");
       candles.setData(data.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-      volume.setData(data.map((d) => ({ time: d.time, value: d.value, color: d.close >= d.open ? "rgba(61,139,255,.35)" : "rgba(255,77,106,.35)" })));
+      volume.setData(data.map((d) => ({ time: d.time, value: d.value, color: d.close >= d.open ? "rgba(31,209,142,.3)" : "rgba(255,79,109,.3)" })));
       F.$("#chartmsg")?.remove();
       if (fit || chartPool !== c.pair) chart.timeScale().fitContent();
       chartPool = c.pair;
@@ -372,7 +372,7 @@
     F.$("#balLabel").textContent = buy ? "SOL balance" : `${c.symbol} balance`;
     F.$("#balVal").textContent = !F.wallet.connected ? "—" : buy ? (S.sol != null ? S.sol.toFixed(4) + " SOL" : "…") : S.bal ? F.num(S.bal.amount) + " " + c.symbol : "…";
     const go = F.$("#go");
-    go.className = "btn " + (buy ? "btn-primary" : "btn-danger");
+    go.className = "btn " + (buy ? "btn-buy" : "btn-danger");
     go.textContent = !F.wallet.connected ? "Connect wallet" : `${buy ? "Buy" : "Sell"} $${c.symbol}`;
     go.disabled = false;
   }
@@ -512,7 +512,7 @@
   document.addEventListener("flow:wallet", loadBalances);
 
   /* mobile buy/sell bar */
-  const mbar = F.h(`<div class="mbar"><button class="btn btn-primary" data-mb="buy">Buy</button><button class="btn btn-danger" data-mb="sell">Sell</button></div>`);
+  const mbar = F.h(`<div class="mbar"><button class="btn btn-buy" data-mb="buy">Buy</button><button class="btn btn-danger" data-mb="sell">Sell</button></div>`);
   mbar.onclick = (e) => { const b = e.target.closest("[data-mb]"); if (!b) return; setMode(b.dataset.mb); F.$("#trade").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => F.$("#amt").focus({ preventScroll: true }), 400); };
   document.body.appendChild(mbar); document.body.classList.add("has-mbar");
 
