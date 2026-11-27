@@ -342,7 +342,7 @@
     if (window.solanaWeb3) return Promise.resolve();
     return new Promise((res, rej) => {
       const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js";
+      s.src = "https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"; s.integrity = "sha384-1/Ll6ABlJDlMx1URcif2stL9Fxod/1rg71YHzGqTl6Bwzi0Vq993Jt/oVLFXfUgQ"; s.crossOrigin = "anonymous";
       s.onload = () => res(); s.onerror = () => rej(new Error("Couldn't load the Solana library — check your connection"));
       document.head.appendChild(s);
     });

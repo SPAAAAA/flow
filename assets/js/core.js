@@ -1,5 +1,7 @@
 /* FLOW core: helpers, data APIs, layout, wallet, search. Loaded on every page. */
 (function () {
+  // Never run inside someone else's frame: stops click-jacking tricks that overlay fake buttons on wallet actions.
+  if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.innerHTML = ""; } return; }
   const CFG = window.FLOW_CONFIG;
   const F = (window.FLOW = {});
   F.cfg = CFG;
