@@ -1554,3 +1554,44 @@ details.faq{border-radius:6px}
 .grid,.hero,.stats{gap:0;background:var(--panel);border:1px solid var(--hair);border-right:0;border-bottom:0}
 .grid>*,.hero>*,.stats>*{border-right:1px solid var(--hair)!important;border-bottom:1px solid var(--hair)!important}
 @media (max-width:860px){.hero>:nth-child(n+5){display:none}}
+
+/* ---------- custom icon set (replaces emoji) ---------- */
+.fi{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
+h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;margin-right:2px;color:var(--accent-2)}
+.btn .fi,.tabs button .fi,.subtabs button .fi{width:15px;height:15px}
+.tabs button .fi{color:currentColor}
+.medal-ic{width:22px;height:22px;display:inline-block;vertical-align:middle}
+.rank-n{display:inline-block;min-width:22px;text-align:center;font-family:var(--mono);color:var(--muted)}
+.podium .medal{top:8px;left:10px}.podium .medal .medal-ic{width:28px;height:28px}
+.rank-ic{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.28em;flex:none}
+.rk .rank-ic{margin-right:2px}
+.season-rank-big{font-size:0;border-radius:8px}.season-rank-big .rank-ic{width:40px;height:40px}
+.rung-ic{font-size:0}.rung-ic .rank-ic{width:26px;height:26px}
+.t-emb{background:var(--tc)!important;border:0!important;color:#fff;border-radius:6px}
+.t-emb .emb-ic{width:62%;height:62%}
+.t-emb.sm{border-radius:4px}.t-emb.md,.t-emb.lg{border-radius:8px}.t-emb.xl{border-radius:14px;box-shadow:none}
+.t-pick button{display:grid;place-items:center;border-radius:6px;color:var(--text-2)}
+.t-pick button .emb-ic{width:22px;height:22px}
+.t-pick button.on{color:var(--text)}
+.t-pick.wide button{display:inline-flex;gap:6px}
+.notif-ic{width:20px;display:grid;place-items:center;color:var(--accent-2)}.notif-ic .fi{width:16px;height:16px}
+.lvl-badge .fi{width:12px;height:12px;color:var(--warn)}
+.mbadge .fi{width:13px;height:13px;color:var(--accent-2)}
+.hdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+.htag.h-on{color:var(--up)}.htag.h-sold{color:var(--down)}
+.dm-empty-ic{color:var(--muted)}.dm-empty-ic .fi{width:34px;height:34px}
+.ach-check .fi{width:11px;height:11px;stroke-width:3}
+.cos-lock .fi{width:11px;height:11px}
+.riskbar-ic .fi{width:14px;height:14px}
+.qb-btn .fi{width:13px;height:13px}.qb-set .fi{width:13px;height:13px;color:var(--warn)}
+.call-pill .fi{width:13px;height:13px}
+.wk-rank,.sup-rank,.rank-num{font-size:0}.wk-rank .rank-n,.sup-rank .rank-n,.rank-num .rank-n{font-size:13px}
+.hof-item .medal-ic{width:18px;height:18px}
+.streak-pill .fi{width:13px;height:13px;color:var(--warn)}
+.ft-meta .fi{width:13px;height:13px;margin:0 2px 0 6px}
+
+/* ---------- admins: red name + ADMIN badge ---------- */
+.nm-admin{color:#ff5a6e!important;-webkit-text-fill-color:#ff5a6e!important;background:none!important;text-shadow:none!important}
+.admin-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;margin-left:6px;border-radius:3px;font-family:var(--font);font-size:10.5px;font-weight:700;letter-spacing:.08em;line-height:1.5;color:#ff6b80;background:rgba(242,84,107,.14);border:1px solid rgba(242,84,107,.55);vertical-align:middle;white-space:nowrap;flex:none}
+.admin-badge svg{width:12px;height:12px}
+.admin-badge.sm{font-size:9px;padding:1px 5px;margin-left:4px}.admin-badge.sm svg{width:10px;height:10px}
