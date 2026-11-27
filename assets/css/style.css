@@ -1197,7 +1197,7 @@ h1,h2,h3{letter-spacing:-.02em}
 .progress i{background:linear-gradient(90deg,var(--accent),var(--cyan))}
 .card-foot{display:flex;align-items:flex-end;gap:18px;margin-top:auto;padding-top:14px;border-top:1px solid var(--border);padding-right:70px}
 .card-foot .kv{display:flex;flex-direction:column;gap:2px;min-width:0}
-.card-foot .kv span{font-size:11px;color:var(--muted);font-weight:500}
+.card-foot .kv>span{font-size:11px;color:var(--muted);font-weight:500}
 .card-foot .kv b{font-family:var(--mono);font-size:13px;font-weight:600;white-space:nowrap}
 .card-foot .kv b .up,.card-foot .kv b .down{font-weight:600}
 .qb-btn{right:16px;bottom:16px;height:30px;padding:0 10px;border-radius:10px;font-family:var(--mono);font-weight:700;color:var(--accent-2);background:rgba(61,123,255,.14);border:1px solid rgba(61,123,255,.35);box-shadow:none;opacity:1}
@@ -1300,4 +1300,13 @@ details.faq{background:var(--panel);border-radius:14px}
 @media (max-width:860px){
   .coin-head .actions{margin-left:0;width:100%;gap:6px}
   .coin-head .actions .btn{height:36px;padding:0 11px;font-size:13px}
+}
+
+.card-foot .kv b .up,.card-foot .kv b .down{font-size:13px}
+.hero-card .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:861px) and (max-width:1440px){
+  .hero-card{gap:10px;padding:12px}
+  .hero-card .rank{display:none}
+  .hero-card>img{width:40px;height:40px}
+  .hero-card .chg{font-size:11px;padding:3px 6px}
 }
