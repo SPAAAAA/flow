@@ -107,7 +107,7 @@
         <button class="btn btn-ghost btn-sm" data-star="${c.mint}" style="position:static">${F.watch.has(c.mint) ? F.icons.starFill : F.icons.star}</button>
         <button class="btn btn-ghost btn-sm" id="share">${F.icons.copy}Share</button>
         ${F.alertModal ? `<button class="btn btn-ghost btn-sm" id="alertbtn">${F.icons.bell}Alert</button>` : ""}
-        ${F.callToTeam ? `<button class="btn btn-ghost btn-sm" id="callteam">🎯 Call to team</button>` : ""}
+        ${F.callToTeam ? `<button class="btn btn-ghost btn-sm" id="callteam">${F.ic("target")} Call to team</button>` : ""}
         ${c.dsUrl ? `<a class="btn btn-ghost btn-sm" href="${F.esc(c.dsUrl)}" target="_blank" rel="noopener">DEX Screener ${F.icons.ext}</a>` : ""}
         <a class="btn btn-ghost btn-sm" href="https://solscan.io/token/${c.mint}" target="_blank" rel="noopener">Solscan ${F.icons.ext}</a>
       </div>`;
@@ -145,8 +145,8 @@
     const a = t.audit || {};
     const row = (label, ok, txt) => `<div class="trade-row"><span>${label}</span><b class="${ok === true ? "up" : ok === false ? "down" : ""}">${txt}</b></div>`;
     el.innerHTML = `<h3>Token checks</h3>
-      ${row("Mint authority", a.mintAuthorityDisabled === true ? true : a.mintAuthorityDisabled === false ? false : null, a.mintAuthorityDisabled ? "Disabled ✓" : a.mintAuthorityDisabled === false ? "Enabled ⚠" : "Unknown")}
-      ${row("Freeze authority", a.freezeAuthorityDisabled === true ? true : a.freezeAuthorityDisabled === false ? false : null, a.freezeAuthorityDisabled ? "Disabled ✓" : a.freezeAuthorityDisabled === false ? "Enabled ⚠" : "Unknown")}
+      ${row("Mint authority", a.mintAuthorityDisabled === true ? true : a.mintAuthorityDisabled === false ? false : null, a.mintAuthorityDisabled ? "Disabled" : a.mintAuthorityDisabled === false ? "Enabled" : "Unknown")}
+      ${row("Freeze authority", a.freezeAuthorityDisabled === true ? true : a.freezeAuthorityDisabled === false ? false : null, a.freezeAuthorityDisabled ? "Disabled" : a.freezeAuthorityDisabled === false ? "Enabled" : "Unknown")}
       ${a.topHoldersPercentage != null ? row("Top 10 holders", a.topHoldersPercentage < 30, a.topHoldersPercentage.toFixed(1) + "%") : ""}
       ${a.devBalancePercentage != null ? row("Dev holds", a.devBalancePercentage < 5, a.devBalancePercentage.toFixed(2) + "%") : ""}
       ${t.organicScoreLabel ? row("Organic activity", t.organicScoreLabel === "high" ? true : t.organicScoreLabel === "low" ? false : null, t.organicScoreLabel) : ""}
@@ -165,7 +165,7 @@
     if (r.level !== "high" && r.level !== "medium") { el.innerHTML = ""; return; }
     const hi = r.level === "high";
     el.innerHTML = `<div class="riskbar ${hi ? "hi" : "md"}">
-      <button class="riskbar-top" id="risktoggle"><span class="riskbar-ic">${hi ? "⚠" : "!"}</span>
+      <button class="riskbar-top" id="risktoggle"><span class="riskbar-ic">${hi ? F.ic("warn") : "!"}</span>
         <span class="riskbar-main"><b>${hi ? "High risk — be careful with this coin" : "Some risk signals"}</b><span>${r.flags.map((f) => F.esc(f.title)).slice(0, 3).join(" · ")}${r.flags.length > 3 ? ` · +${r.flags.length - 3} more` : ""}</span></span>
         <span class="riskbar-more">${riskOpen ? "Hide" : "Details"}</span></button>
       ${riskOpen ? `<ul class="riskbar-list">${r.flags.map((f) => `<li class="${f.sev}"><b>${F.esc(f.title)}</b> — ${F.esc(f.text)}</li>`).join("")}</ul>
@@ -178,7 +178,7 @@
     const r = risk();
     if (r.level !== "high" || riskAck.has(mint)) return false;
     const m = F.h(`<div class="modal-bg"><div class="modal" style="max-width:440px">
-      <h3 style="margin:0 0 6px">⚠ High-risk coin</h3>
+      <h3 style="margin:0 0 6px">${F.ic("warn")} High-risk coin</h3>
       <p style="margin:0 0 10px;font-size:13px">Before you buy $${F.esc(S.coin.symbol)}, know that:</p>
       <ul class="riskbar-list" style="margin:0 0 12px">${r.flags.filter((f) => f.sev === "high").map((f) => `<li class="high"><b>${F.esc(f.title)}</b> — ${F.esc(f.text)}</li>`).join("")}</ul>
       <label class="report-opt"><input type="checkbox" id="riskok"><span>I understand I could lose everything I put in.</span></label>
@@ -426,7 +426,7 @@
       <div class="trade-row"><span>Price impact</span><b class="${impact > 5 ? "down" : ""}">${impact < 0.01 ? "<0.01" : impact.toFixed(2)}%</b></div>
       ${Number(q.platformFee?.feeBps) > 0 ? `<div class="trade-row"><span>${F.esc(CFG.siteName)} fee (${Number(q.platformFee.feeBps) / 100}%)</span><b>≈ ${F.num(((buy ? Number(q.inAmount) : Number(q.outAmount)) / 1e9) * Number(q.platformFee.feeBps) / 1e4, 5)} SOL</b></div>` : ""}
       ${route ? `<div class="trade-row"><span>Route</span><b style="max-width:200px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${F.esc(route)}</b></div>` : ""}
-      ${impact > 10 ? `<p class="down" style="font-size:12px;margin:4px 0">⚠ High price impact — you'll lose a large part of this trade to slippage.</p>` : ""}`;
+      ${impact > 10 ? `<p class="down" style="font-size:12px;margin:4px 0">${F.ic("warn")} High price impact — you'll lose a large part of this trade to slippage.</p>` : ""}`;
   }
 
   async function execute() {
@@ -451,7 +451,7 @@
       const res = await F.wallet.confirm(sig);
       t.remove();
       if (res.ok !== false && F.logTrade) F.logTrade({ mint, symbol: S.coin.symbol, side: buy ? "buy" : "sell", sol: buy ? Number(q.inAmount) / 1e9 : Number(q.outAmount) / 1e9, signature: sig });
-      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol} ✓`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>`);
+      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>`);
       else if (res.ok === false) F.toast("Transaction failed", `Usually caused by price moving past your slippage. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Details</a>`, "err");
       else F.toast("Transaction submitted", `Couldn't confirm yet — check <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>.`, "warn");
       F.$("#amt").value = ""; S.quote = null; S.maxRaw = null; renderQuote();
@@ -505,7 +505,7 @@
       tag: "MY TRADE", big: F.fmtPct(r.pct), up,
       line1: `${F.fmtSol(r.total)} on $${S.coin.symbol}`, line2: `Bought ${r.bs.toFixed(3)} SOL · ${r.ss ? `sold ${r.ss.toFixed(3)} SOL` : "still holding"}`,
       coin: { image: S.coin.image, symbol: S.coin.symbol, name: S.coin.name }, user: F.shareUser(),
-      url: location.href.split("#")[0], text: `${F.fmtPct(r.pct)} on $${S.coin.symbol} 🌊`,
+      url: location.href.split("#")[0], text: `${F.fmtPct(r.pct)} on $${S.coin.symbol} on FLOW`,
     });
   }
   document.addEventListener("flow:trade", () => setTimeout(() => renderPosPnl(true), 500));

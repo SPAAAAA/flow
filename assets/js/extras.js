@@ -166,7 +166,7 @@
     F.$(".share-prev", m).innerHTML = `<img src="${src}" alt="Share card">`;
     const fname = `flow-${(o.coin?.symbol || "card").toLowerCase()}.png`;
     F.$("#sh-dl", m).onclick = () => { const a = document.createElement("a"); a.href = src; a.download = fname; a.click(); };
-    F.$("#sh-copy", m).onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); F.toast("Image copied ✓", "Paste it into X, Discord or TikTok."); } catch { F.toast("Couldn't copy", "Use Download instead.", "warn"); } };
+    F.$("#sh-copy", m).onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); F.toast("Image copied", "Paste it into X, Discord or TikTok."); } catch { F.toast("Couldn't copy", "Use Download instead.", "warn"); } };
     const file = new File([blob], fname, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { const b = F.$("#sh-native", m); b.classList.remove("hidden"); b.onclick = () => navigator.share({ files: [file], text: o.text || "", url }).catch(() => {}); }
     F.$("#sh-x", m).href = `https://x.com/intent/tweet?text=${encodeURIComponent((o.text || "") + " ")}&url=${encodeURIComponent(url)}`;
@@ -199,12 +199,12 @@
     document.dispatchEvent(new CustomEvent("flow:alerts"));
   }
   function fire(a, c) {
-    const title = `🔔 $${c.symbol} ${a.label || (a.direction === "above" ? "went above " : "went below ") + F.price(a.price)}`;
+    const title = `$${c.symbol} ${a.label || (a.direction === "above" ? "went above " : "went below ") + F.price(a.price)}`;
     const body = `Now ${F.price(c.priceUsd)} · MC ${F.usd(c.mcap)}`;
     F.toast(title, `${body} · <a href="coin.html?c=${c.mint}">Open coin</a>`);
     try {
       if ("Notification" in window && Notification.permission === "granted") {
-        const n = new Notification(title.replace("🔔 ", ""), { body, icon: c.image || undefined, tag: "flow-alert-" + a.id });
+        const n = new Notification(title, { body, icon: c.image || undefined, tag: "flow-alert-" + a.id });
         n.onclick = () => { window.focus(); location.href = "coin.html?c=" + c.mint; };
       }
     } catch {}
@@ -232,7 +232,7 @@
     if (!coin?.priceUsd) return F.toast("No price yet", "Alerts need a live price for this coin.", "warn");
     let type = "up";
     const m = F.h(`<div class="modal-bg"><div class="modal" style="max-width:460px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><h3 style="margin:0">🔔 Price alert · $${F.esc(coin.symbol)}</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><h3 style="margin:0">${F.ic("bell")} Price alert · $${F.esc(coin.symbol)}</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
       <p style="margin:0 0 12px;font-size:13px">Now ${F.price(coin.priceUsd)} · MC ${F.usd(coin.mcap)}</p>
       <div class="al-types">${TYPES.map((t) => `<button class="chip" data-ty="${t.id}">${t.label}</button>`).join("")}</div>
       <div class="al-row"><div class="field" style="flex:1"><input id="al-v" inputmode="decimal" placeholder="0" autocomplete="off"><span class="unit" id="al-u">%</span></div></div>
@@ -290,7 +290,7 @@
       b.disabled = false;
       if (error) return F.toast("Alert not saved", F.esc(error.message.replace(/^.*?: /, "")), "warn");
       AL.list.unshift(data); inp.value = ""; prev(); drawList();
-      F.toast("Alert set ✓", `We'll tell you when $${F.esc(coin.symbol)} ${F.esc(t.label)}.`);
+      F.toast("Alert set", `We'll tell you when $${F.esc(coin.symbol)} ${F.esc(t.label)}.`);
       askNotify();
       if (!alertTimer) startAlerts();
     };
@@ -299,7 +299,7 @@
     paint(); drawList(); setTimeout(() => inp.focus(), 50);
   };
   function alertRow(a) {
-    return `<div class="al-item ${a.triggered_at ? "done" : ""}"><span>${a.triggered_at ? "✓" : "🔔"}</span>
+    return `<div class="al-item ${a.triggered_at ? "done" : ""}"><span>${a.triggered_at ? F.ic("check") : F.ic("bell")}</span>
       <a href="coin.html?c=${F.esc(a.mint)}" class="al-sym">$${F.esc(a.symbol || F.short(a.mint))}</a>
       <span class="al-lbl">${F.esc(a.label || a.direction + " " + F.price(a.price))}</span>
       <span class="muted al-when">${a.triggered_at ? "hit " + F.ago(Date.parse(a.triggered_at)) + " ago" : "active"}</span>
@@ -316,8 +316,8 @@
   F.alertsList = () => {
     if (!me()) return F.auth.signIn();
     const m = F.h(`<div class="modal-bg"><div class="modal" style="max-width:480px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">🔔 My price alerts</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
-      <div id="al-all"></div><p class="note" style="margin-top:12px">Create alerts from any coin page with the 🔔 Alert button.</p></div></div>`);
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">${F.ic("bell")} My price alerts</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
+      <div id="al-all"></div><p class="note" style="margin-top:12px">Create alerts from any coin page with the Alert button.</p></div></div>`);
     const draw = () => { F.$("#al-all", m).innerHTML = AL.list.length ? `<div class="al-list">${AL.list.map(alertRow).join("")}</div>` : `<p class="muted">No alerts yet.</p>`; };
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); const d = e.target.closest("[data-al-del]"); if (d) delAlert(Number(d.dataset.alDel)).then(draw); });
     document.body.appendChild(m); draw();
@@ -333,7 +333,7 @@
     if (p.referred_by || Date.parse(p.created_at) < Date.now() - 864e5 || p.wallet.startsWith(r.code)) { F.store.set("ref", null); return; }
     const { data } = await F.sb.rpc("set_referrer", { code: r.code });
     F.store.set("ref", null);
-    if (data) { p.referred_by = true; F.toast("Welcome to FLOW 🌊", "You joined through a friend's invite — they get a thank-you badge."); }
+    if (data) { p.referred_by = true; F.toast("Welcome to FLOW", "You joined through a friend's invite — they get a thank-you badge."); }
   }
 
   /* ================= send SOL to another member ================= */
@@ -407,7 +407,7 @@
         const res = await F.wallet.confirm(sig);
         m.remove();
         if (res.ok === false) F.toast("Transfer failed", `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View on Solscan</a>`, "err");
-        else F.toast(`Sent ${v} SOL ✓`, `To ${name}. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View on Solscan</a>`);
+        else F.toast(`Sent ${v} SOL`, `To ${name}. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View on Solscan</a>`);
         if (res.ok !== false && F.auth?.profile) F.logTip(sig, to.wallet);
       } catch (e) {
         F.toast("Not sent", F.esc(e.message || String(e)), "err");
@@ -427,7 +427,7 @@
   };
   F.hideBalInner = () => (F.hideBal ? `${eyeOff}<span>Balances hidden</span>` : `${eyeOn}<span>Hide balances</span>`);
   F.hideBalBtn = () => `<button class="btn btn-ghost btn-sm hb-btn ${F.hideBal ? "on" : ""}" data-hidebal title="${F.hideBal ? "Show balances" : "Hide balances (streamer mode)"}">${F.hideBalInner()}</button>`;
-  F.toggleHideBal = () => { F.hideBal = !F.hideBal; F.store.set("hideBal", F.hideBal); applyHide(); F.toast(F.hideBal ? "Balances hidden 🙈" : "Balances visible", F.hideBal ? "Streamer mode is on — your numbers are covered on your profile, wallet button and trade panel." : ""); };
+  F.toggleHideBal = () => { F.hideBal = !F.hideBal; F.store.set("hideBal", F.hideBal); applyHide(); F.toast(F.hideBal ? "Balances hidden" : "Balances visible", F.hideBal ? "Streamer mode is on — your numbers are covered on your profile, wallet button and trade panel." : ""); };
   document.addEventListener("click", (e) => { if (e.target.closest("[data-hidebal]")) { e.preventDefault(); F.toggleHideBal(); } });
   applyHide();
   // small eye next to the wallet button on every page

@@ -40,14 +40,14 @@
       const c = coinMeta.get(e.dataset.call);
       if (!c || !c.pair || !c.priceUsd) { e.remove(); continue; }
       const t = Number(e.dataset.at);
-      if (Date.now() - t < 5 * 60e3) { e.innerHTML = `<span class="call-pill neutral">📍 Called at ${F.usd(c.mcap)} MC</span>`; continue; }
+      if (Date.now() - t < 5 * 60e3) { e.innerHTML = `<span class="call-pill neutral">${F.ic("pin")} Called at ${F.usd(c.mcap)} MC</span>`; continue; }
       const then = await priceAt(c.pair, t);
       if (!then) { e.remove(); continue; }
       const chg = (c.priceUsd / then - 1) * 100;
       const mcThen = c.mcap ? c.mcap * (then / c.priceUsd) : null;
       const up = chg >= 0;
       e.innerHTML = `<a class="call-pill ${up ? "up" : "down"}" href="coin.html?c=${F.esc(c.mint)}" title="Price when posted: ${F.price(then)} · now: ${F.price(c.priceUsd)}">
-        ${up ? "📈" : "📉"} <b>${up ? "+" : ""}${Math.abs(chg) >= 1000 ? Math.round(chg).toLocaleString() : chg.toFixed(chg > -10 && chg < 10 ? 1 : 0)}%</b> since call
+        ${up ? F.ic("up") : F.ic("down")} <b>${up ? "+" : ""}${Math.abs(chg) >= 1000 ? Math.round(chg).toLocaleString() : chg.toFixed(chg > -10 && chg < 10 ? 1 : 0)}%</b> since call
         <span class="muted">· $${F.esc(c.symbol)}${mcThen ? ` ${F.usd(mcThen)} → ${F.usd(c.mcap)} MC` : ""}</span></a>${F.openShare && me() && me().id === e.dataset.uid ? `<button class="call-share" data-callshare title="Share this call">${F.icons.share}</button>` : ""}`;
       e._call = { c, chg, mcThen };
     }
@@ -89,7 +89,7 @@
     el.innerHTML = `<div class="poll-box">${pl.options.map((o, i) => {
       const pct = total ? Math.round((pl.counts[i] / total) * 100) : 0;
       return showRes
-        ? `<div class="poll-opt res ${mine === i ? "mine" : ""} ${ended && pl.counts[i] === top && top > 0 ? "win" : ""}"><i style="width:${pct}%"></i><span>${F.esc(o)}${mine === i ? " ✓" : ""}</span><b>${pct}%</b></div>`
+        ? `<div class="poll-opt res ${mine === i ? "mine" : ""} ${ended && pl.counts[i] === top && top > 0 ? "win" : ""}"><i style="width:${pct}%"></i><span>${F.esc(o)}${mine === i ? " " + F.ic("check") : ""}</span><b>${pct}%</b></div>`
         : `<button class="poll-opt" data-vote="${id}:${i}"><span>${F.esc(o)}</span></button>`;
     }).join("")}<div class="poll-meta">${total} vote${total === 1 ? "" : "s"} · ${leftTxt}</div></div>`;
   }
@@ -277,7 +277,7 @@
     if ((b = t.closest("[data-callshare]"))) {
       const box = b.closest("[data-call]"), x = box?._call; if (!x) return;
       return F.openShare({ tag: "MY CALL", big: F.fmtPct(x.chg), up: x.chg >= 0, line1: `since I called $${x.c.symbol}`, line2: x.mcThen ? `Called at ${F.usd(x.mcThen)} MC → ${F.usd(x.c.mcap)} MC` : "",
-        coin: { image: x.c.image, symbol: x.c.symbol, name: x.c.name }, user: F.shareUser(), url: new URL("post.html?p=" + box.dataset.pid, location.href).href, text: `Called $${x.c.symbol} early: ${F.fmtPct(x.chg)} 🎯` });
+        coin: { image: x.c.image, symbol: x.c.symbol, name: x.c.name }, user: F.shareUser(), url: new URL("post.html?p=" + box.dataset.pid, location.href).href, text: `Called $${x.c.symbol} early: ${F.fmtPct(x.chg)} on FLOW` });
     }
   });
   document.addEventListener("submit", (e) => { const f = e.target.closest("[data-cform]"); if (f) { e.preventDefault(); addComment(f); } });
@@ -362,7 +362,7 @@
             <select class="select pb-len"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24" selected>1 day</option><option value="72">3 days</option><option value="168">7 days</option></select>
             <button type="button" class="linkish pb-remove">Remove poll</button></div>
         </div>
-        <div class="composer-bar"><button type="button" class="pb-toggle" title="Add a poll">📊 Poll</button><span class="muted" style="font-size:12px">${coinMint ? "Also shows on the Post page" : "Tip: $TICKER, @name or a coin address"}</span><span class="spacer"></span>
+        <div class="composer-bar"><button type="button" class="pb-toggle" title="Add a poll">${F.ic("poll")} Poll</button><span class="muted" style="font-size:12px">${coinMint ? "Also shows on the Post page" : "Tip: $TICKER, @name or a coin address"}</span><span class="spacer"></span>
           <span class="count">500</span><button class="btn btn-primary btn-sm" disabled>Post</button></div>
       </form>`;
     const form = F.$("form", c), ta = F.$("textarea", c), cnt = F.$(".count", c), send = F.$(".composer-bar .btn-primary", form);
@@ -447,7 +447,7 @@
     ${tag ? `<a href="post.html" class="back-link">← All posts</a><div class="section-title"><h2><span class="msg-tk">$${F.esc(tag)}</span> posts</h2><span class="muted" id="tagcoin"></span></div>`
           : `<div class="section-title"><h2>${F.icons.edit.replace("<svg", '<svg width="20" height="20"')} Posts</h2></div>`}
     <div class="composer" id="composer"></div>
-    <div class="toolbar" style="margin:16px 0 12px"><div class="tabs" id="ptabs"><button data-t="trending">🔥 Trending</button><button data-t="new">New</button><button data-t="following">Following</button></div>
+    <div class="toolbar" style="margin:16px 0 12px"><div class="tabs" id="ptabs"><button data-t="trending">Trending</button><button data-t="new">New</button><button data-t="following">Following</button></div>
       <span class="muted" id="ptabhint" style="font-size:12px"></span></div>
     <div class="new-posts hidden" id="newposts"></div>
     <div id="feed"><div class="skeleton" style="height:140px;margin-bottom:10px"></div><div class="skeleton" style="height:140px"></div></div>

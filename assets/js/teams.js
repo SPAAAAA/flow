@@ -5,9 +5,9 @@
   const root = F.$("#teamspage");
   const me = () => F.auth.profile;
   const CAP = 50;
-  const EMBLEMS = ["🌊", "🐋", "🦈", "🐸", "🦍", "🐂", "🐻", "🚀", "💎", "🔥", "⚡", "👑", "🎯", "🧠", "🍀", "🌙", "☠️", "🐉", "🦅", "🎰"];
+  const EMBLEMS = F.EMBLEMS;
   const COLORS = ["blue", "green", "purple", "gold", "red", "pink", "cyan", "orange"];
-  const ROLE = { owner: "👑 Owner", officer: "⭐ Officer", member: "Member" };
+  const ROLE = { owner: F.ic("crown") + " Owner", officer: F.ic("star") + " Officer", member: "Member" };
   const S = { tab: "board", myTeam: undefined, profs: new Map(), chan: null };
 
   if (!F.auth.enabled) { root.innerHTML = `<div class="empty-state"><b>Teams aren't set up yet</b></div>`; return; }
@@ -20,7 +20,7 @@
     }
   }
   const P = (id) => S.profs.get(id) || { id, wallet: "" };
-  const emblem = (t, size = "") => `<span class="t-emb tc-${F.esc(t.color)} ${size}">${F.esc(t.emblem)}</span>`;
+  const emblem = (t, size = "") => `<span class="t-emb tc-${F.esc(t.color)} ${size}">${F.emblem(t.emblem)}</span>`;
   const tagPill = (t) => `<span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span>`;
   async function myTeamId() {
     if (!me()) return null;
@@ -35,7 +35,7 @@
     const tid = await myTeamId();
     root.innerHTML = `<div class="section-title"><h2>${F.icons.users} Teams</h2><span class="muted" style="font-size:12px">Team up with up to ${CAP} members · climb the season together</span></div>
       <div id="t-mine"></div>
-      <div class="panel"><div class="subtabs" id="t-tabs"><button data-t="board">🏆 Team leaderboard</button><button data-t="browse">🔎 Find a team</button></div><div id="t-body"></div></div>`;
+      <div class="panel"><div class="subtabs" id="t-tabs"><button data-t="board">${F.ic("trophy")} Team leaderboard</button><button data-t="browse">${F.ic("search")} Find a team</button></div><div id="t-body"></div></div>`;
     const mine = F.$("#t-mine");
     if (tid) {
       const { data: t } = await F.sb.from("teams").select("*").eq("id", tid).single();
@@ -62,7 +62,7 @@
     box.innerHTML = `<p class="note" style="margin:0 0 10px">${F.esc(F.season?.label() || "This season")} · points from every member add up. Season ends on the 1st.</p>
       <div class="table-wrap" style="border:0;background:none"><table class="t"><thead><tr><th>#</th><th>Team</th><th class="num">Members</th><th class="num">Season points</th><th>MVP</th><th></th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-href="teams.html?t=${r.team_id}" style="cursor:pointer" class="${S.myTeam?.team_id === r.team_id ? "me-row" : ""}">
-        <td class="rank-num">${["🥇", "🥈", "🥉"][i] || i + 1}</td>
+        <td class="rank-num">${F.medal(i)}</td>
         <td><div class="coin-cell">${emblem(r)}<div><div class="n">${F.esc(r.name)} ${tagPill(r)}</div><div class="s">${r.join_mode === "open" ? "Open to join" : "Request to join"}</div></div></div></td>
         <td class="num">${r.members}/${CAP}</td><td class="num"><b>${(+r.points).toLocaleString()}</b></td>
         <td>${r.top_user ? `<span class="muted">${F.displayName(P(r.top_user))}</span>` : "—"}</td>
@@ -91,17 +91,17 @@
 
   /* ================= create / settings ================= */
   function teamForm(t) {
-    const isEdit = !!t; t = t || { name: "", tag: "", description: "", emblem: "🌊", color: "blue", join_mode: "open" };
-    const sel = { emblem: t.emblem, color: t.color, mode: t.join_mode };
+    const isEdit = !!t; t = t || { name: "", tag: "", description: "", emblem: "wave", color: "blue", join_mode: "open" };
+    const sel = { emblem: F.emblemId(t.emblem), color: t.color, mode: t.join_mode };
     const m = F.h(`<div class="modal-bg"><div class="modal" style="max-width:480px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">${isEdit ? "Team settings" : "Create a team"}</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
       <div class="t-preview" id="t-prev"></div>
       <label class="label">Team name</label><input class="input" id="tf-name" maxlength="24" value="${F.esc(t.name)}" placeholder="e.g. Solana Sharks">
       ${isEdit ? "" : `<label class="label" style="margin-top:10px">Tag (2–5 letters/numbers, shown next to names)</label><input class="input" id="tf-tag" maxlength="5" value="${F.esc(t.tag)}" placeholder="e.g. SHARK" style="text-transform:uppercase">`}
       <label class="label" style="margin-top:10px">Description</label><textarea class="input" id="tf-desc" maxlength="200" rows="2" style="height:auto;padding:10px 12px;resize:vertical" placeholder="What is your team about?">${F.esc(t.description || "")}</textarea>
-      <label class="label" style="margin-top:10px">Emblem</label><div class="t-pick" id="tf-emb">${EMBLEMS.map((e) => `<button data-emb="${e}">${e}</button>`).join("")}</div>
+      <label class="label" style="margin-top:10px">Emblem</label><div class="t-pick" id="tf-emb">${EMBLEMS.map((e) => `<button data-emb="${e}" title="${e}">${F.emblem(e)}</button>`).join("")}</div>
       <label class="label" style="margin-top:10px">Color</label><div class="t-pick" id="tf-col">${COLORS.map((c) => `<button class="tc-sw tc-${c}" data-col="${c}" title="${c}"></button>`).join("")}</div>
-      <label class="label" style="margin-top:10px">Who can join?</label><div class="t-pick wide" id="tf-mode"><button data-mode="open">🔓 Anyone</button><button data-mode="request">✋ Request to join</button></div>
+      <label class="label" style="margin-top:10px">Who can join?</label><div class="t-pick wide" id="tf-mode"><button data-mode="open">${F.ic("unlock")} Anyone</button><button data-mode="request">${F.ic("hand")} Request to join</button></div>
       <button class="btn btn-primary" style="width:100%;margin-top:16px" id="tf-go">${isEdit ? "Save" : "Create team"}</button></div></div>`);
     m.addEventListener("click", (e) => {
       if (e.target === m || e.target.closest("[data-x]")) return m.remove();
@@ -125,13 +125,13 @@
       if (isEdit) {
         const { error } = await F.sb.rpc("team_update", { p_name: name, p_desc: desc, p_emblem: sel.emblem, p_color: sel.color, p_mode: sel.mode });
         b.disabled = false; if (error) return err(error);
-        m.remove(); F.toast("Team updated ✓", ""); teamPage(t.id); return;
+        m.remove(); F.toast("Team updated", ""); teamPage(t.id); return;
       }
       const tag = F.$("#tf-tag", m).value.trim().toUpperCase();
       if (!/^[A-Z0-9]{2,5}$/.test(tag)) { b.disabled = false; return F.toast("Check the tag", "2–5 letters or numbers, like SHARK", "warn"); }
       const { data, error } = await F.sb.rpc("team_create", { p_name: name, p_tag: tag, p_desc: desc, p_emblem: sel.emblem, p_color: sel.color, p_mode: sel.mode });
       b.disabled = false; if (error) return err(error);
-      m.remove(); F.toast(`Team ${F.esc(name)} created 🎉`, "Share the link so friends can join."); F.teamsForget && F.teamsForget(); location.href = "teams.html?t=" + data;
+      m.remove(); F.toast(`Team ${F.esc(name)} created`, "Share the link so friends can join."); F.teamsForget && F.teamsForget(); location.href = "teams.html?t=" + data;
     };
   }
   const createModal = () => teamForm(null);
@@ -157,7 +157,7 @@
     if (me() && !myRole) { const { data: rq } = await F.sb.from("team_requests").select("team_id").eq("team_id", t.id).eq("user_id", me().id).maybeSingle(); requested = !!rq; }
     const full = members.length >= CAP;
     const act = !me() ? `<button class="btn btn-primary" id="t-signin">Sign in to join</button>`
-      : myRole ? `<button class="btn btn-ghost" id="t-leave">Leave team</button>${myRole === "owner" ? `<button class="btn btn-ghost" id="t-edit">⚙️ Settings</button>` : ""}`
+      : myRole ? `<button class="btn btn-ghost" id="t-leave">Leave team</button>${myRole === "owner" ? `<button class="btn btn-ghost" id="t-edit">${F.ic("gear")} Settings</button>` : ""}`
       : mine ? `<span class="muted" style="font-size:13px">You're already in another team</span>`
       : full ? `<span class="down" style="font-weight:700">Team is full</span>`
       : requested ? `<button class="btn btn-ghost" id="t-cancel">Request sent · Cancel</button>`
@@ -166,13 +166,13 @@
       <div class="t-hero tc-bg-${F.esc(t.color)}">${emblem(t, "xl")}
         <div class="t-hero-main"><div class="t-hero-name">${F.esc(t.name)} ${tagPill(t)}</div>
           <div class="t-hero-desc">${t.description ? F.esc(t.description) : ""}</div>
-          <div class="t-stats"><span><b>${members.length}</b>/${CAP} members</span><span><b>${total.toLocaleString()}</b> season points</span><span>${t.join_mode === "open" ? "🔓 Open" : "✋ Request to join"}</span></div>
+          <div class="t-stats"><span><b>${members.length}</b>/${CAP} members</span><span><b>${total.toLocaleString()}</b> season points</span><span>${t.join_mode === "open" ? F.ic("unlock") + " Open" : F.ic("hand") + " Request to join"}</span></div>
           <div class="t-bar"><i style="width:${(members.length / CAP) * 100}%"></i></div></div>
         <div class="t-hero-act">${act}<button class="btn btn-ghost" id="t-share">${F.icons.copy}Invite link</button></div></div>
-      <div class="panel"><div class="subtabs" id="tp-tabs"><button data-t="members">Members</button>${myRole ? `<button data-t="calls">🎯 Calls</button><button data-t="chat">💬 Team chat</button><button data-t="voice">🎙️ Voice <span class="tab-count" id="v-n"></span></button>` : ""}${isMgr ? `<button data-t="requests">Requests <span class="tab-count" id="rq-n"></span></button>` : ""}</div><div id="tp-body"></div></div>`;
+      <div class="panel"><div class="subtabs" id="tp-tabs"><button data-t="members">Members</button>${myRole ? `<button data-t="calls">${F.ic("target")} Calls</button><button data-t="chat">${F.ic("chat")} Team chat</button><button data-t="voice">${F.ic("mic")} Voice <span class="tab-count" id="v-n"></span></button>` : ""}${isMgr ? `<button data-t="requests">Requests <span class="tab-count" id="rq-n"></span></button>` : ""}</div><div id="tp-body"></div></div>`;
     const ids = { join: F.$("#t-join"), leave: F.$("#t-leave"), cancel: F.$("#t-cancel"), edit: F.$("#t-edit"), signin: F.$("#t-signin") };
     if (ids.signin) ids.signin.onclick = F.auth.signIn;
-    if (ids.join) ids.join.onclick = async () => { const { data, error } = await F.sb.rpc("team_join", { tid: t.id }); if (error) return err(error); F.toast(data === "joined" ? `Welcome to ${F.esc(t.name)} 🎉` : "Request sent ✋", data === "joined" ? "" : "An owner or officer will review it."); F.teamsForget && F.teamsForget(); teamPage(t.id); };
+    if (ids.join) ids.join.onclick = async () => { const { data, error } = await F.sb.rpc("team_join", { tid: t.id }); if (error) return err(error); F.toast(data === "joined" ? `Welcome to ${F.esc(t.name)}` : "Request sent", data === "joined" ? "" : "An owner or officer will review it."); F.teamsForget && F.teamsForget(); teamPage(t.id); };
     if (ids.cancel) ids.cancel.onclick = async () => { await F.sb.rpc("team_cancel_request", { tid: t.id }); teamPage(t.id); };
     if (ids.leave) ids.leave.onclick = async () => {
       const b = ids.leave; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = myRole === "owner" && members.length > 1 ? "Leave? Ownership passes on — click again" : "Click again to leave"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Leave team"; } }, 3500); return; }
@@ -239,7 +239,7 @@
     const list = F.$("#tc-list"), seen = new Set(); let msgs = [];
     const SELC = "id,body,created_at,user_id,profiles!team_chat_user_id_fkey(id,wallet,name,avatar_url)";
     const row = (m) => { const p = m.profiles || P(m.user_id); return `<div class="room-msg"><a href="profile.html?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a><div class="room-b"><div class="room-top"><a href="profile.html?a=${F.esc(p.wallet || "")}" class="room-n">${F.displayName(p)}</a><span class="room-t">${new Date(m.created_at).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</span></div><div class="room-txt">${F.esc(m.body)}</div></div></div>`; };
-    const draw = (stick) => { list.innerHTML = msgs.length ? msgs.map(row).join("") : `<div class="room-empty">Say hi to your team 👋</div>`; if (stick) list.scrollTop = list.scrollHeight; };
+    const draw = (stick) => { list.innerHTML = msgs.length ? msgs.map(row).join("") : `<div class="room-empty">Say hi to your team.</div>`; if (stick) list.scrollTop = list.scrollHeight; };
     const add = (m) => { if (seen.has(m.id)) return; seen.add(m.id); const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80; msgs.push(m); draw(near); };
     F.sb.from("team_chat").select(SELC).eq("team_id", t.id).order("created_at", { ascending: false }).limit(100).then(({ data }) => { msgs = (data || []).reverse(); msgs.forEach((m) => seen.add(m.id)); draw(true); });
     if (S.chan) F.sb.removeChannel(S.chan);
@@ -258,7 +258,7 @@
   async function drawCalls(t) {
     const box = F.$("#tp-body");
     box.innerHTML = `<form class="tcall-form" id="tcall-form"><input class="input" id="tcall-ca" placeholder="Paste a coin contract address to call it to your team…" autocomplete="off">
-        <input class="input" id="tcall-note" maxlength="140" placeholder="Why? (optional)"><button class="btn btn-primary">🎯 Call</button></form>
+        <input class="input" id="tcall-note" maxlength="140" placeholder="Why? (optional)"><button class="btn btn-primary">${F.ic("target")} Call</button></form>
       <div class="tcall-top" id="tcall-top"></div><div id="tcall-list"><div class="skeleton" style="height:160px"></div></div>`;
     F.$("#tcall-form").onsubmit = async (e) => {
       e.preventDefault();
@@ -267,14 +267,14 @@
       const c = (await F.coinsByMint([ca])).get(ca);
       const { error } = await F.sb.from("team_calls").insert({ team_id: t.id, user_id: me().id, mint: ca, symbol: (c?.symbol || "").slice(0, 20) || null, note: note || null });
       if (error) return err(error);
-      F.toast("Called to your team 🎯", c ? `$${F.esc(c.symbol)}` : ""); F.$("#tcall-ca").value = ""; F.$("#tcall-note").value = ""; loadCalls(t);
+      F.toast("Called to your team", c ? `$${F.esc(c.symbol)}` : ""); F.$("#tcall-ca").value = ""; F.$("#tcall-note").value = ""; loadCalls(t);
     };
     loadCalls(t);
   }
   async function loadCalls(t) {
     const { data } = await F.sb.from("team_calls").select("id,mint,symbol,note,created_at,user_id,profiles!team_calls_user_id_fkey(id,wallet,name,avatar_url)").eq("team_id", t.id).order("created_at", { ascending: false }).limit(50);
     const rows = data || [], el = F.$("#tcall-list"); if (!el) return;
-    if (!rows.length) { el.innerHTML = `<div class="empty-state" style="padding:28px"><b>No calls yet</b>Found a coin? Call it to your team — everyone gets notified. You can also use “🎯 Call to team” on any coin page.</div>`; F.$("#tcall-top").innerHTML = ""; return; }
+    if (!rows.length) { el.innerHTML = `<div class="empty-state" style="padding:28px"><b>No calls yet</b>Found a coin? Call it to your team — everyone gets notified. You can also use “Call to team” on any coin page.</div>`; F.$("#tcall-top").innerHTML = ""; return; }
     const coins = await F.coinsByMint(rows.map((r) => r.mint));
     const myRoleNow = S.myTeam?.role;
     el.innerHTML = `<div class="tcalls">${rows.map((r) => { const c = coins.get(r.mint), p = r.profiles || P(r.user_id);
@@ -288,16 +288,16 @@
     const perf = {};
     for (const pe of F.$$(".tcall-perf", el)) {
       const at = Number(pe.dataset.at);
-      if (Date.now() - at < 5 * 60e3) { pe.innerHTML = `<span class="call-pill neutral">📍 new</span>`; continue; }
+      if (Date.now() - at < 5 * 60e3) { pe.innerHTML = `<span class="call-pill neutral">${F.ic("pin")} new</span>`; continue; }
       const r = await F.callResult(pe.dataset.m, at).catch(() => null);
       if (!r) continue;
-      const up = r.chg >= 0; pe.innerHTML = `<span class="call-pill ${up ? "up" : "down"}">${up ? "📈" : "📉"} <b>${F.fmtPct(r.chg)}</b></span>`;
+      const up = r.chg >= 0; pe.innerHTML = `<span class="call-pill ${up ? "up" : "down"}">${up ? F.ic("up") : F.ic("down")} <b>${F.fmtPct(r.chg)}</b></span>`;
       const row = rows.find((x) => String(x.id) === pe.closest("[data-cid]").dataset.cid);
       if (row) { const q = perf[row.user_id] || (perf[row.user_id] = { n: 0, best: -Infinity, sum: 0 }); q.n++; q.sum += r.chg; q.best = Math.max(q.best, r.chg); }
     }
     const top = Object.entries(perf).sort((a, b) => b[1].best - a[1].best).slice(0, 3);
     const tt = F.$("#tcall-top");
-    if (tt) tt.innerHTML = top.length ? `<div class="tcall-leaders"><b>Best callers</b>${top.map(([u, q], i) => `<span>${["🥇", "🥈", "🥉"][i]} ${F.displayName(P(u))} <b class="${q.best >= 0 ? "up" : "down"}">${F.fmtPct(q.best)}</b> <span class="muted">(${q.n} call${q.n > 1 ? "s" : ""})</span></span>`).join("")}</div>` : "";
+    if (tt) tt.innerHTML = top.length ? `<div class="tcall-leaders"><b>Best callers</b>${top.map(([u, q], i) => `<span>${F.medal(i)} ${F.displayName(P(u))} <b class="${q.best >= 0 ? "up" : "down"}">${F.fmtPct(q.best)}</b> <span class="muted">(${q.n} call${q.n > 1 ? "s" : ""})</span></span>`).join("")}</div>` : "";
   }
 
   /* ================= team voice (WebRTC, peer-to-peer, private channel) ================= */
@@ -372,7 +372,7 @@
     meter(me().id, V.stream);
     const p = me();
     await V.ch.track({ name: p.name || F.short(p.wallet), avatar: p.avatar_url || null, wallet: p.wallet, muted: false, at: Date.now() });
-    F.toast("You joined voice 🎙️", "Your teammates can hear you now.");
+    F.toast("You joined voice", "Your teammates can hear you now.");
     paintVoice();
   }
   async function voiceLeave() {
@@ -395,13 +395,13 @@
     const box = F.$("#tp-body"); if (!box || (!force && !box.querySelector(".voice"))) return;
     const people = vPeople();
     box.innerHTML = `<div class="voice">
-      <div class="voice-head"><div><b>🎙️ Team voice</b><div class="muted" style="font-size:12px">${people.length}/${VMAX} in voice · peer-to-peer, only your team can join</div></div>
-        <div class="voice-ctl">${V.joined ? `<button class="btn btn-ghost" id="v-mute">${V.muted ? "🔇 Unmute" : "🎤 Mute"}</button><button class="btn btn-danger" id="v-leave">Leave voice</button>` : `<button class="btn btn-primary" id="v-join" ${people.length >= VMAX ? "disabled" : ""}>🎙️ Join voice</button>`}</div></div>
+      <div class="voice-head"><div><b>${F.ic("mic")} Team voice</b><div class="muted" style="font-size:12px">${people.length}/${VMAX} in voice · peer-to-peer, only your team can join</div></div>
+        <div class="voice-ctl">${V.joined ? `<button class="btn btn-ghost" id="v-mute">${V.muted ? F.ic("mute") + " Unmute" : F.ic("mic") + " Mute"}</button><button class="btn btn-danger" id="v-leave">Leave voice</button>` : `<button class="btn btn-primary" id="v-join" ${people.length >= VMAX ? "disabled" : ""}>${F.ic("mic")} Join voice</button>`}</div></div>
       ${V.err ? `<p class="down" style="font-size:13px">Couldn't connect to the voice room. Refresh the page and try again.</p>` : ""}
       <div class="voice-grid">${people.length ? people.map((u) => { const self = u.id === me().id, conn = self ? "" : V.peers.get(u.id)?.pc.connectionState;
         return `<div class="voice-tile ${u.muted ? "muted" : ""}" data-vu="${F.esc(u.id)}"><div class="voice-av"><img src="${F.esc(u.avatar || F.avatar(u.wallet || u.id))}" alt=""></div>
           <div class="voice-n">${F.esc(u.name || "Member")}${self ? " (you)" : ""}</div>
-          <div class="voice-s">${u.muted ? "🔇 muted" : V.joined && !self && conn && conn !== "connected" ? "connecting…" : "🎤"}</div></div>`; }).join("")
+          <div class="voice-s">${u.muted ? F.ic("mute") + " muted" : V.joined && !self && conn && conn !== "connected" ? "connecting…" : F.ic("mic")}</div></div>`; }).join("")
         : `<div class="empty-state" style="padding:24px;grid-column:1/-1"><b>Nobody's talking yet</b>Join voice and your teammates will see you here.</div>`}</div>
       <p class="note" style="margin-top:10px">Stay on this page while you talk — leaving the team page ends your call. Up to ${VMAX} people can talk at once.</p></div>`;
     const j = F.$("#v-join"), mu = F.$("#v-mute"), lv = F.$("#v-leave");

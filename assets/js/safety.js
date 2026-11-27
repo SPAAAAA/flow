@@ -42,7 +42,7 @@
       if (error && error.code !== "23505") { b.disabled = false; b.innerHTML = `${F.icons.flag}Send report`; return F.toast("Report not sent", F.esc(error.message.replace(/^.*?: /, "")), "warn"); }
       done.add(key); F.store.set("reported", [...done].slice(-300));
       m.remove();
-      F.toast("Report sent ✓", kind === "coin" ? "Thanks for warning other members." : "Thanks — the team will review it.");
+      F.toast("Report sent", kind === "coin" ? "Thanks for warning other members." : "Thanks — the team will review it.");
       document.dispatchEvent(new CustomEvent("flow:reported", { detail: { kind, id: String(id) } }));
     };
   };

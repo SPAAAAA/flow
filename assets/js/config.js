@@ -52,6 +52,8 @@ window.FLOW_CONFIG = {
 
   // Wallets that get the FOUNDER badge (only editable here in the repo)
   founders: ["5ZfqZdmid5jMVixfTZULPNvzRKtxxfCXYW6Xn8E6yDn7"],
+  // Admins: red name + ADMIN badge everywhere. Admin rights themselves come from is_admin in the database.
+  admins: ["5uq7aV8n5LdiKtGjnnzNB9tsdHC8ecftakhb32ATAP3Z"],
 
   // Social links shown in the sidebar and page footer (leave "" to hide)
   socials: {

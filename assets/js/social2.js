@@ -93,8 +93,8 @@
       case "follow": return `${who} started following you`;
       case "buy": return `${who} bought ${n.sol_amount ? F.num(n.sol_amount, 3) + " SOL of " : ""}<b>$${F.esc(n.symbol || "coin")}</b>`;
       case "sell": return `${who} sold ${n.sol_amount ? F.num(n.sol_amount, 3) + " SOL of " : ""}<b>$${F.esc(n.symbol || "coin")}</b>`;
-      case "team_call": return `${who} called <b>$${F.esc(n.symbol || "coin")}</b> to your team 🎯`;
-      case "tip": return `${who} sent you <b>${n.sol_amount ? F.num(n.sol_amount, 4) : ""} SOL</b> 💸`;
+      case "team_call": return `${who} called <b>$${F.esc(n.symbol || "coin")}</b> to your team`;
+      case "tip": return `${who} sent you <b>${n.sol_amount ? F.num(n.sol_amount, 4) : ""} SOL</b>`;
       case "mention": return `${who} mentioned you`;
     }
     return who;
@@ -104,7 +104,7 @@
     if (n.type === "buy" || n.type === "sell" || n.type === "team_call") return `coin.html?c=${n.mint}`;
     return `profile.html?a=${n.actor?.wallet || ""}`;
   }
-  const icon = { like: "♥", comment: "💬", follow: "➕", buy: "🟦", sell: "🟥", tip: "💸", mention: "@", team_call: "🎯" };
+  const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target") };
 
   function renderBell() {
     const slot = F.$("#bell-slot"); if (!slot) return;
@@ -117,12 +117,12 @@
     return N.list.map((n) => `<a class="notif ${n.read ? "" : "unread"}" href="${href(n)}">
       <span class="notif-ic">${icon[n.type] || "•"}</span>
       <img src="${F.avatarOf(n.actor)}" alt="">
-      <span class="notif-txt">${text(n)}<span class="muted"> · ${F.ago(Date.parse(n.created_at))}</span>${(n.type === "buy" || n.type === "team_call") && n.mint && F.qbBtn ? `<button class="notif-buy" data-qbuy="${F.esc(n.mint)}" data-sym="${F.esc(n.symbol || "")}">⚡ Buy too · ${F.qb.amt} SOL</button>` : ""}</span></a>`).join("");
+      <span class="notif-txt">${text(n)}<span class="muted"> · ${F.ago(Date.parse(n.created_at))}</span>${(n.type === "buy" || n.type === "team_call") && n.mint && F.qbBtn ? `<button class="notif-buy" data-qbuy="${F.esc(n.mint)}" data-sym="${F.esc(n.symbol || "")}">${F.ic("bolt")} Buy too · ${F.qb.amt} SOL</button>` : ""}</span></a>`).join("");
   }
   function openPanel() {
     closePanel();
     N.open = true;
-    const p = F.h(`<div class="notif-panel" id="notif-panel"><div class="notif-head"><b>Notifications</b><span style="display:flex;gap:12px">${F.alertsList ? '<button class="linkish" id="notif-alerts">🔔 Price alerts</button>' : ""}${N.list.length ? '<button class="linkish" id="notif-clear">Clear all</button>' : ""}</span></div><div class="notif-list">${panelHtml()}</div></div>`);
+    const p = F.h(`<div class="notif-panel" id="notif-panel"><div class="notif-head"><b>Notifications</b><span style="display:flex;gap:12px">${F.alertsList ? '<button class="linkish" id="notif-alerts">' + F.ic("bell") + ' Price alerts</button>' : ""}${N.list.length ? '<button class="linkish" id="notif-clear">Clear all</button>' : ""}</span></div><div class="notif-list">${panelHtml()}</div></div>`);
     F.$("#bell-slot").appendChild(p);
     p.addEventListener("click", (e) => e.stopPropagation());
     const na = F.$("#notif-alerts", p); if (na) na.onclick = () => { closePanel(); F.alertsList(); };
@@ -164,16 +164,16 @@
   const stats = new Map();   // profile id -> stats
   let topWeek, topWeekP = null;
   const BADGES = [
-    { id: "early", ic: "🌊", name: "Early member", why: "One of the first 10,000 members", test: (s) => s.join_rank > 0 && s.join_rank <= 10000 },
-    { id: "top", ic: "🏆", name: "Top poster of the week", why: "Most likes received this week", test: (s) => s.id === topWeek },
-    { id: "poster", ic: "✍️", name: "Poster", why: "10+ posts", test: (s) => s.posts >= 10 },
-    { id: "popular", ic: "🔥", name: "Popular", why: "50+ likes received", test: (s) => s.likes >= 50 },
-    { id: "social", ic: "🤝", name: "Social", why: "10+ followers", test: (s) => s.followers >= 10 },
-    { id: "trader", ic: "💱", name: "Trader", why: "10+ trades on FLOW", test: (s) => s.trades >= 10 },
-    { id: "streak", ic: "🔥", name: "On fire", why: "7-day visit streak", test: (s) => s.streak >= 7 },
-    { id: "champ", ic: "👑", name: "Weekly champ", why: "Won a weekly FLOW competition", test: (s) => s.wins >= 1 },
-    { id: "recruiter", ic: "🎟️", name: "Recruiter", why: "Invited a friend to FLOW", test: (s) => s.invites >= 1 },
-    { id: "ambassador", ic: "📣", name: "Ambassador", why: "Invited 10+ friends to FLOW", test: (s) => s.invites >= 10 },
+    { id: "early", ic: F.ic("wave"), name: "Early member", why: "One of the first 10,000 members", test: (s) => s.join_rank > 0 && s.join_rank <= 10000 },
+    { id: "top", ic: F.ic("trophy"), name: "Top poster of the week", why: "Most likes received this week", test: (s) => s.id === topWeek },
+    { id: "poster", ic: F.ic("pen"), name: "Poster", why: "10+ posts", test: (s) => s.posts >= 10 },
+    { id: "popular", ic: F.ic("flame"), name: "Popular", why: "50+ likes received", test: (s) => s.likes >= 50 },
+    { id: "social", ic: F.ic("handshake"), name: "Social", why: "10+ followers", test: (s) => s.followers >= 10 },
+    { id: "trader", ic: F.ic("swap"), name: "Trader", why: "10+ trades on FLOW", test: (s) => s.trades >= 10 },
+    { id: "streak", ic: F.ic("flame"), name: "On fire", why: "7-day visit streak", test: (s) => s.streak >= 7 },
+    { id: "champ", ic: F.ic("crown"), name: "Weekly champ", why: "Won a weekly FLOW competition", test: (s) => s.wins >= 1 },
+    { id: "recruiter", ic: F.ic("ticket"), name: "Recruiter", why: "Invited a friend to FLOW", test: (s) => s.invites >= 1 },
+    { id: "ambassador", ic: F.ic("megaphone"), name: "Ambassador", why: "Invited 10+ friends to FLOW", test: (s) => s.invites >= 10 },
   ];
   const xpOf = (s) => s.posts * 10 + s.likes * 3 + s.comments * 4 + s.trades * 8 + s.followers * 6 + (s.checkins || 0) * 5 + (s.invites || 0) * 100 + (s.wins || 0) * 100;
   const levelOf = (xp) => Math.min(99, Math.floor(Math.sqrt(xp / 40)) + 1);
@@ -231,7 +231,7 @@
     F.streak = r.streak;
     if (r.new_today && !F.store.get(key, false)) {
       F.store.set(key, true);
-      F.toast(`🔥 ${r.streak}-day streak!`, r.streak > 1 ? `Welcome back. +5 XP — come back tomorrow to keep it going.` : `+5 XP for visiting today. Come back tomorrow to start a streak.`);
+      F.toast(`${r.streak}-day streak`, r.streak > 1 ? `Welcome back. +5 XP — come back tomorrow to keep it going.` : `+5 XP for visiting today. Come back tomorrow to start a streak.`);
       F.levels.forget(me().id);
     }
     document.dispatchEvent(new CustomEvent("flow:streak"));
@@ -250,7 +250,7 @@
         if (F.dm.openWith === m.sender_id) return;
         F.dm.unread++; paintDm();
         F.sb.from("profiles").select("name,wallet").eq("id", m.sender_id).single().then(({ data }) =>
-          F.toast(`💬 ${F.displayName(data || {}, "")}`, `${F.esc(m.body.slice(0, 80))} · <a href="messages.html?to=${m.sender_id}">Reply</a>`));
+          F.toast(`${F.displayName(data || {}, "")}`, `${F.esc(m.body.slice(0, 80))} · <a href="messages.html?to=${m.sender_id}">Reply</a>`));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "dm_messages", filter: `sender_id=eq.${me().id}` }, ({ new: m }) =>
         document.dispatchEvent(new CustomEvent("flow:dm", { detail: m })))

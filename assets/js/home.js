@@ -31,7 +31,7 @@
     <div class="section-title"><h2><span class="live-dot"></span>Most active right now</h2><span class="muted" id="updated"></span></div>
     <div class="hero" id="hero">${Array(8).fill('<div class="skeleton" style="height:72px"></div>').join("")}</div>
     <div id="flowtrend" class="hidden">
-      <div class="section-title"><h2>🌊 Trending on ${F.esc(F.cfg.siteName)}</h2><span class="muted" style="font-size:12px">Most posted about & traded by members · 24h</span></div>
+      <div class="section-title"><h2>${F.ic("wave")} Trending on ${F.esc(F.cfg.siteName)}</h2><span class="muted" style="font-size:12px">Most posted about & traded by members · 24h</span></div>
       <div class="flow-trend" id="flowtrend-row"></div>
     </div>
     <div class="toolbar">
@@ -110,7 +110,7 @@
     const list = sorted();
     if (!list.length) {
       box.innerHTML = state.tab === "watchlist"
-        ? `<div class="empty-state"><b>Your watchlist is empty</b>Tap the ☆ on any coin to keep an eye on it here.</div>`
+        ? `<div class="empty-state"><b>Your watchlist is empty</b>Tap the star on any coin to keep an eye on it here.</div>`
         : `<div class="empty-state"><b>No coins match</b>Try switching off filters.</div>`;
       F.$("#more").classList.add("hidden"); return;
     }
@@ -154,7 +154,7 @@
       F.$("#flowtrend-row").innerHTML = cards.map(({ r, c }, i) => `<a class="ft-card" href="coin.html?c=${c.mint}">
         <span class="ft-rank">${i + 1}</span><img src="${F.img(c.image, c.mint)}" alt="">
         <div class="ft-main"><div class="ft-name">$${F.esc(c.symbol)} <span class="muted">${F.usd(c.mcap)}</span></div>
-          <div class="ft-meta">👥 ${r.members} · 💬 ${r.posts} · 🔁 ${r.trades} <span class="ft-chg">${F.pct(c.chg.h24)}</span></div></div></a>`).join("");
+          <div class="ft-meta">${F.ic("users")} ${r.members} ${F.ic("chat")} ${r.posts} ${F.ic("repeat")} ${r.trades} <span class="ft-chg">${F.pct(c.chg.h24)}</span></div></div></a>`).join("");
       F.$("#flowtrend").classList.remove("hidden");
     } catch {}
   }

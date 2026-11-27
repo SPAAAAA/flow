@@ -10,7 +10,9 @@
   /* ---------------- display helpers ---------------- */
   const cache = new Map(); // wallet -> profile|null
   F.handleOf = (p) => (p?.name ? p.name.replace(/ /g, "_") : null);
-  F.displayName = (p, wallet) => F.esc(p?.name || F.short(p?.wallet || wallet));
+  F.displayName = (p, wallet) => { const n = F.esc(p?.name || F.short(p?.wallet || wallet)); return F.isAdminW && F.isAdminW(p?.wallet || wallet) ? `<span class="nm-admin">${n}</span>` : n; };
+  // keep the admin list fresh from the database (is_admin flag), cached for the next page load
+  setTimeout(async () => { try { if (!F.sb) return; const { data } = await F.sb.from("profiles").select("wallet").eq("is_admin", true).limit(50); if (data && data.length) { const ws = data.map((r) => r.wallet).filter(Boolean); ws.forEach((w) => F.admins && F.admins.add(w)); localStorage.setItem("flow_admins", JSON.stringify(ws)); } } catch {} }, 1500);
   F.avatarOf = (p, wallet) => F.esc(p?.avatar_url || F.avatar(p?.wallet || wallet));
   F.profiles = {
     async byWallets(list) {
@@ -238,7 +240,7 @@
     if (!enabled) { el.innerHTML = ""; return; }
     if (A.profile) {
       el.innerHTML = `<form class="chat-form" id="chat-form">
-        <img src="${F.avatarOf(A.profile)}" alt="" class="chat-me" title="${F.displayName(A.profile)}">
+        <img src="${F.avatarOf(A.profile)}" alt="" class="chat-me" title="${F.displayName(A.profile).replace(/<[^>]+>/g, "")}">
         <input id="chat-input" maxlength="400" placeholder="Say something…" autocomplete="off">
         <button class="btn btn-primary btn-sm" id="chat-send" aria-label="Send">${F.icons.send}</button></form>
         <div class="chat-hint">Chatting as <a href="profile.html?a=${A.profile.wallet}"><b>${F.displayName(A.profile)}</b></a>${A.profile.name ? "" : ' · <a href="profile.html?a=' + A.profile.wallet + '&edit=1">set a name</a>'}</div>`;
@@ -270,7 +272,7 @@
     const { data, error } = await F.sb.from("messages").select("id,body,created_at,user_id,profiles(id,wallet,name,avatar_url)").order("created_at", { ascending: false }).limit(80);
     if (error) { list.innerHTML = `<div class="chat-empty">Couldn't load chat: ${F.esc(error.message)}</div>`; return; }
     data.forEach((m) => { if (m.profiles) { cacheById.set(m.user_id, m.profiles); F.profiles.remember(m.profiles); } seen.add(m.id); });
-    list.innerHTML = data.length ? data.reverse().map(msgHtml).join("") : '<div class="chat-empty">No messages yet — say gm 👋</div>';
+    list.innerHTML = data.length ? data.reverse().map(msgHtml).join("") : '<div class="chat-empty">No messages yet. Say gm.</div>';
     scrollBottom(true);
     list.onclick = async (e) => {
       const d = e.target.closest("[data-del]"); if (!d) return;

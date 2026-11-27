@@ -19,7 +19,7 @@
   function shell() {
     root.innerHTML = `<div class="dm-wrap">
       <aside class="dm-list"><div class="dm-list-head"><b>Messages</b><button class="btn btn-ghost btn-sm" id="dm-new">+ New</button></div><div id="dm-threads"><div class="skeleton" style="height:64px;margin:8px"></div></div></aside>
-      <section class="dm-conv" id="dm-conv"><div class="dm-empty"><div style="font-size:34px">💬</div><b>Your messages</b><p class="muted">Message people who follow you back. Pick a conversation, or start a new one.</p></div></section>
+      <section class="dm-conv" id="dm-conv"><div class="dm-empty"><div class="dm-empty-ic">${F.ic("chat")}</div><b>Your messages</b><p class="muted">Message people who follow you back. Pick a conversation, or start a new one.</p></div></section>
     </div>`;
     F.$("#dm-new").onclick = newMessage;
   }
@@ -95,7 +95,7 @@
   }
   function drawMsgs(scroll) {
     const el = F.$("#dm-msgs"); if (!el) return;
-    el.innerHTML = S.msgs.length ? S.msgs.map(msgBubble).join("") : `<div class="muted" style="margin:auto;text-align:center">No messages yet — say hi 👋</div>`;
+    el.innerHTML = S.msgs.length ? S.msgs.map(msgBubble).join("") : `<div class="muted" style="margin:auto;text-align:center">No messages yet. Say hi.</div>`;
     if (scroll) el.scrollTop = el.scrollHeight;
   }
   async function markRead(otherId) {

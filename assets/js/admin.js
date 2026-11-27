@@ -43,8 +43,8 @@
     const label = new Date(lastWk).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     await loadProfiles((won || []).map((w) => w.user_id));
     const line = (ic, k, t) => { const w = has(k); return `<div class="trade-row"><span>${ic} ${t}</span><b>${w ? `${who(prof(w.user_id))} <span class="muted">${F.esc(w.detail || "")}</span>` : '<span class="muted">—</span>'}</b></div>`; };
-    el.innerHTML = `<h3>👑 Last week's winners <span class="muted" style="font-weight:500;font-size:13px">(week of ${label})</span></h3>
-      ${line("💰", "trader", "Top trader")}${line("✍️", "poster", "Top poster")}${line("🎯", "call", "Best call")}
+    el.innerHTML = `<h3>${F.ic("crown")} Last week's winners <span class="muted" style="font-weight:500;font-size:13px">(week of ${label})</span></h3>
+      ${line(F.ic("money"), "trader", "Top trader")}${line(F.ic("pen"), "poster", "Top poster")}${line(F.ic("target"), "call", "Best call")}
       <div id="adm-call"></div>`;
     if (has("call")) return;
     const box = F.$("#adm-call"); box.innerHTML = `<p class="muted" style="font-size:13px">Working out last week's best call…</p>`;
@@ -57,12 +57,12 @@
     }
     if (!best || best.r.chg <= 0) { box.innerHTML = `<p class="muted" style="font-size:13px">No winning calls last week.</p>`; return; }
     await loadProfiles([best.c.user_id]);
-    box.innerHTML = `<div class="adm-report"><div>🎯 Best call: ${who(prof(best.c.user_id))} — <b class="up">${F.fmtPct(best.r.chg)}</b> on $${F.esc(best.r.coin.symbol)} by the end of the week <a href="post.html?p=${best.c.id}" target="_blank" class="muted">view post</a></div>
-      <div class="adm-actions"><button class="btn btn-primary btn-sm" id="adm-crown">👑 Crown winner</button></div></div>`;
+    box.innerHTML = `<div class="adm-report"><div>${F.ic("target")} Best call: ${who(prof(best.c.user_id))} — <b class="up">${F.fmtPct(best.r.chg)}</b> on $${F.esc(best.r.coin.symbol)} by the end of the week <a href="post.html?p=${best.c.id}" target="_blank" class="muted">view post</a></div>
+      <div class="adm-actions"><button class="btn btn-primary btn-sm" id="adm-crown">${F.ic("crown")} Crown winner</button></div></div>`;
     F.$("#adm-crown").onclick = async () => {
       const { error } = await F.sb.rpc("admin_award_call", { wk, uid: best.c.user_id, gain: Number(best.r.chg.toFixed(2)), info: `${F.fmtPct(best.r.chg)} on $${best.r.coin.symbol}` });
       if (error) return F.toast("Couldn't award", F.esc(error.message), "err");
-      F.toast("Winner crowned 👑"); loadAwards();
+      F.toast("Winner crowned"); loadAwards();
     };
   }
   async function loadOverview() {
@@ -99,7 +99,7 @@
   }
   function drawReports() {
     const box = F.$("#adm-reports"); if (!box) return;
-    if (!S.reports.length) { box.innerHTML = `<div class="empty-state"><b>${S.status === "open" ? "All clear 🎉" : "Nothing here"}</b>${S.status === "open" ? "No open reports right now." : ""}</div>`; return; }
+    if (!S.reports.length) { box.innerHTML = `<div class="empty-state"><b>${S.status === "open" ? "All clear" : "Nothing here"}</b>${S.status === "open" ? "No open reports right now." : ""}</div>`; return; }
     box.innerHTML = S.reports.map((r) => {
       const t = prof(r.target_user), link = contentLink(r);
       const canDelete = ["post", "comment", "chat", "dm"].includes(r.kind) && r.still_exists;
@@ -136,14 +136,14 @@
       if (!confirmBtn(btn)) return;
       const { error } = await F.sb.from(TABLE[r.kind]).delete().eq("id", Number(r.target_id));
       if (error) return F.toast("Couldn't delete", F.esc(error.message), "err");
-      F.toast("Deleted ✓"); return setStatus(r, "resolved");
+      F.toast("Deleted"); return setStatus(r, "resolved");
     }
     if (a === "ban" || a === "unban") return banUser(t, a === "ban", btn, () => { loadReports(); });
     if (a === "reset") {
       if (!confirmBtn(btn)) return;
       const { error } = await F.sb.rpc("admin_reset_profile", { uid: t.id });
       if (error) return F.toast("Couldn't reset", F.esc(error.message), "err");
-      S.profiles.delete(t.id); F.toast("Profile reset ✓", "Name, picture, bio, banner and links were cleared.");
+      S.profiles.delete(t.id); F.toast("Profile reset", "Name, picture, bio, banner and links were cleared.");
       return setStatus(r, "resolved");
     }
   }
@@ -159,7 +159,7 @@
     if (ban) return banModal(p, after);
     const { error } = await F.sb.rpc("admin_set_ban", { uid: p.id, ban: false });
     if (error) return F.toast("Couldn't update", F.esc(error.message), "err");
-    p.banned = false; F.toast("Member unsuspended ✓"); loadOverview(); after && after();
+    p.banned = false; F.toast("Member unsuspended"); loadOverview(); after && after();
   }
   function banModal(p, after) {
     const m = F.h(`<div class="modal-bg"><div class="modal" style="max-width:420px">
@@ -179,7 +179,7 @@
         const { data, error: e2 } = await F.sb.rpc("admin_purge", { uid: p.id });
         msg = e2 ? "Couldn't delete their content: " + F.esc(e2.message) : `Deleted ${data.posts} posts, ${data.comments} comments, ${data.chat} chat messages.`;
       }
-      m.remove(); F.toast("Member suspended ✓", msg); loadOverview(); after && after();
+      m.remove(); F.toast("Member suspended", msg); loadOverview(); after && after();
     };
   }
   F.$("#adminpage").addEventListener("click", (e) => {
@@ -236,12 +236,12 @@
     if (a === "reset") {
       const { error } = await F.sb.rpc("admin_reset_profile", { uid: p.id });
       if (error) return F.toast("Couldn't reset", F.esc(error.message), "err");
-      F.toast("Profile reset ✓"); loadMembers();
+      F.toast("Profile reset"); loadMembers();
     }
     if (a === "purge") {
       const { data, error } = await F.sb.rpc("admin_purge", { uid: p.id });
       if (error) return F.toast("Couldn't delete", F.esc(error.message), "err");
-      F.toast("Content deleted ✓", `${data.posts} posts, ${data.comments} comments, ${data.chat} chat messages.`); loadOverview();
+      F.toast("Content deleted", `${data.posts} posts, ${data.comments} comments, ${data.chat} chat messages.`); loadOverview();
     }
   }
 

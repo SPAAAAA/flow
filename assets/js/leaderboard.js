@@ -4,8 +4,8 @@
   F.layout("leaderboard");
   const root = F.$("#lb");
   const TABS = [
-    { id: "week", label: "🏆 This week" },
-    { id: "season", label: "🏅 Season" },
+    { id: "week", label: F.ic("trophy") + "This week" },
+    { id: "season", label: F.ic("season") + "Season" },
     { id: "pnl", label: "FLOW traders" },
     { id: "mcap", label: "Top market cap" },
     { id: "gainers", label: "Top gainers 24h" },
@@ -33,7 +33,7 @@
 
   function podium(items, img, name, sub, href) {
     const order = [1, 0, 2].filter((i) => items[i]);
-    return `<div class="podium">${order.map((i) => { const x = items[i]; return `<a class="p ${i === 0 ? "first" : ""}" href="${href(x)}"><span class="medal">${["🥇", "🥈", "🥉"][i]}</span>
+    return `<div class="podium">${order.map((i) => { const x = items[i]; return `<a class="p ${i === 0 ? "first" : ""}" href="${href(x)}"><span class="medal">${F.medal(i)}</span>
       <img src="${img(x)}" alt=""><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name(x)}</div><div style="margin-top:4px">${sub(x)}</div></a>`; }).join("")}</div>`;
   }
 
@@ -122,14 +122,14 @@
     const body = F.$("#body"); F.$("#podium").innerHTML = "";
     if (!F.auth.enabled) return needSupabase();
     F.$("#sub").textContent = "New race every Monday 00:00 UTC";
-    body.innerHTML = `<div class="week-hero"><div class="week-hero-l"><div class="week-title">🏆 Weekly competition</div>
-        <div class="muted">Ends in <b id="wk-cd" style="color:var(--text)"></b> · winners get the 👑 Weekly champ badge and +100 XP</div></div></div>
+    body.innerHTML = `<div class="week-hero"><div class="week-hero-l"><div class="week-title">${F.ic("trophy")} Weekly competition</div>
+        <div class="muted">Ends in <b id="wk-cd" style="color:var(--text)"></b> · winners get the Weekly champ badge and +100 XP</div></div></div>
       <div class="week-grid">
-        <div class="panel week-card"><h3>💰 Top trader</h3><p class="note" style="margin:0 0 10px">Most profit on coins bought <i>and</i> sold on ${F.esc(F.cfg.siteName)} this week. Verified on-chain.</p><div id="wk-trader"><div class="skeleton" style="height:150px"></div></div></div>
-        <div class="panel week-card"><h3>🎯 Best call</h3><p class="note" style="margin:0 0 10px">Biggest gain since a coin was posted this week (post in a coin's thread or paste its address).</p><div id="wk-call"><div class="skeleton" style="height:150px"></div></div></div>
-        <div class="panel week-card"><h3>✍️ Top poster</h3><p class="note" style="margin:0 0 10px">Most likes from other members on posts this week.</p><div id="wk-poster"><div class="skeleton" style="height:150px"></div></div></div>
+        <div class="panel week-card"><h3>${F.ic("money")} Top trader</h3><p class="note" style="margin:0 0 10px">Most profit on coins bought <i>and</i> sold on ${F.esc(F.cfg.siteName)} this week. Verified on-chain.</p><div id="wk-trader"><div class="skeleton" style="height:150px"></div></div></div>
+        <div class="panel week-card"><h3>${F.ic("target")} Best call</h3><p class="note" style="margin:0 0 10px">Biggest gain since a coin was posted this week (post in a coin's thread or paste its address).</p><div id="wk-call"><div class="skeleton" style="height:150px"></div></div></div>
+        <div class="panel week-card"><h3>${F.ic("pen")} Top poster</h3><p class="note" style="margin:0 0 10px">Most likes from other members on posts this week.</p><div id="wk-poster"><div class="skeleton" style="height:150px"></div></div></div>
       </div>
-      <h3 style="margin:26px 0 12px;font-size:15px">👑 Hall of fame</h3><div id="wk-hof"><div class="skeleton" style="height:80px"></div></div>`;
+      <h3 style="margin:26px 0 12px;font-size:15px">${F.ic("crown")} Hall of fame</h3><div id="wk-hof"><div class="skeleton" style="height:80px"></div></div>`;
     countdown(); clearInterval(wkTimer); wkTimer = setInterval(countdown, 30000);
     F.sb.rpc("award_last_week").then(() => loadHof(), () => loadHof());
     const since = new Date(weekStart()).toISOString();
@@ -141,9 +141,9 @@
     await loadProfs([...tr.map((r) => r.user_id), ...po.map((r) => r.user_id), ...calls.map((r) => r.user_id)]);
     if (S.tab !== "week") return;
     const empty = (t) => `<p class="muted" style="font-size:13px">${t}</p>`;
-    const row = (i, p, val, extra = "") => `<div class="wk-row ${i === 0 ? "lead" : ""}"><span class="wk-rank">${["🥇", "🥈", "🥉"][i] || i + 1}</span>${who(p)}<span class="wk-val">${val}</span>${extra}</div>`;
+    const row = (i, p, val, extra = "") => `<div class="wk-row ${i === 0 ? "lead" : ""}"><span class="wk-rank">${F.medal(i)}</span>${who(p)}<span class="wk-val">${val}</span>${extra}</div>`;
     F.$("#wk-trader").innerHTML = tr.length ? tr.map((r, i) => row(i, P(r.user_id), `<b class="${r.pnl >= 0 ? "up" : "down"}">${F.fmtSol(+r.pnl)}</b>`)).join("") : empty("No closed trades yet this week. Buy and sell a coin on FLOW to enter.");
-    F.$("#wk-poster").innerHTML = po.length ? po.map((r, i) => row(i, P(r.user_id), `<b>${r.likes}</b> ♥`)).join("") : empty("No likes yet this week — post something good.");
+    F.$("#wk-poster").innerHTML = po.length ? po.map((r, i) => row(i, P(r.user_id), `<b>${r.likes}</b> ${F.ic("heart")}`)).join("") : empty("No likes yet this week — post something good.");
     // best calls: price when posted vs now
     const box = F.$("#wk-call");
     const list = calls.slice(0, 60).map((c) => ({ ...c, mint: c.coin_mint || (c.body.match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/) || [])[1] })).filter((c) => c.mint);
@@ -165,7 +165,7 @@
     const b = e.target.closest("[data-wkshare]"); if (!b || !wkData) return;
     const x = wkData[Number(b.dataset.wkshare)], c = x.r.coin;
     F.openShare({ tag: "MY CALL", big: F.fmtPct(x.r.chg), up: x.r.chg >= 0, line1: `since I called $${c.symbol}`, line2: x.r.mcThen ? `Called at ${F.usd(x.r.mcThen)} MC → ${F.usd(x.r.mcEnd)} MC` : "",
-      coin: { image: c.image, symbol: c.symbol, name: c.name }, user: F.shareUser(), url: new URL("post.html?p=" + x.id, location.href).href, text: `Called $${c.symbol} early: ${F.fmtPct(x.r.chg)} 🎯` });
+      coin: { image: c.image, symbol: c.symbol, name: c.name }, user: F.shareUser(), url: new URL("post.html?p=" + x.id, location.href).href, text: `Called $${c.symbol} early: ${F.fmtPct(x.r.chg)} on FLOW` });
   });
   async function loadHof() {
     const { data } = await F.sb.from("week_winners").select("*").order("week", { ascending: false }).limit(30);
@@ -175,7 +175,7 @@
     if (!F.$("#wk-hof")) return;
     if (!rows.length) { el.innerHTML = `<p class="muted" style="font-size:13px">The first champions are crowned when this week ends.</p>`; return; }
     const weeks = new Map(); rows.forEach((r) => { if (!weeks.has(r.week)) weeks.set(r.week, {}); weeks.get(r.week)[r.category] = r; });
-    const IC = { trader: "💰", call: "🎯", poster: "✍️" };
+    const IC = { trader: F.ic("money"), call: F.ic("target"), poster: F.ic("pen") };
     el.innerHTML = `<div class="hof">${[...weeks.entries()].map(([wk, cats]) => `<div class="hof-week"><div class="hof-date">Week of ${new Date(wk + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short" })}</div>
       ${["trader", "call", "poster"].map((k) => cats[k] ? `<div class="hof-item"><span>${IC[k]}</span>${who(P(cats[k].user_id))}<span class="muted" style="font-size:12px;margin-left:auto">${F.esc(cats[k].detail || "")}</span></div>` : "").join("")}</div>`).join("")}</div>`;
   }
@@ -203,22 +203,22 @@
     const top = board.slice(0, 50);
     const seasonsPast = new Map(); (past || []).forEach((r) => { if (!seasonsPast.has(r.season)) seasonsPast.set(r.season, []); seasonsPast.get(r.season).push(r); });
     body.innerHTML = `<div class="season-hero rk-bg-${mr.id}">
-        <div class="season-l"><div class="week-title">🏅 Season · ${F.esc(F.season.label())}</div>
+        <div class="season-l"><div class="week-title">${F.ic("season")} Season · ${F.esc(F.season.label())}</div>
           <div class="muted">Ends in <b id="se-cd" style="color:var(--text)"></b> · finish in a rank to keep its season badge forever</div></div>
         ${F.auth.profile ? `<div class="season-me"><div class="season-rank-big rk-${mr.id}">${mr.ic}</div><div><div style="font-weight:800;font-size:18px">${mr.name}</div>
           <div class="muted" style="font-size:13px">${mp.toLocaleString()} points${mine ? ` · #${my + 1}` : ""}</div>
-          ${mr.next ? `<div class="season-bar"><i style="width:${mr.pct}%"></i></div><div class="muted" style="font-size:12px">${(mr.next.min - mp).toLocaleString()} to ${mr.next.ic} ${mr.next.name}</div>` : `<div class="muted" style="font-size:12px">Top rank reached 🌊</div>`}</div></div>` : ""}
+          ${mr.next ? `<div class="season-bar"><i style="width:${mr.pct}%"></i></div><div class="muted" style="font-size:12px">${(mr.next.min - mp).toLocaleString()} to ${mr.next.ic} ${mr.next.name}</div>` : `<div class="muted" style="font-size:12px">Top rank reached</div>`}</div></div>` : ""}
       </div>
       <div class="rank-ladder">${R.map((r) => `<div class="rung rk-${r.id} ${r.id === mr.id && F.auth.profile ? "me" : ""}"><span class="rung-ic">${r.ic}</span><b>${r.name}</b><span class="muted">${r.min.toLocaleString()}+ pts</span></div>`).join("")}</div>
       <div class="note" style="margin:0 0 14px">Season points: post +10 · like received +3 · comment +4 · verified trade +8 · daily visit +5 · friend invited +100 · every 1 SOL realized profit +50.</div>
       ${top.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th>Rank</th><th class="num">Points</th><th class="num">Posts</th><th class="num">Likes</th><th class="num">Trades</th><th class="num">Profit</th></tr></thead><tbody>
-        ${top.map((r, i) => { const p = P(r.user_id), rk = F.season.rankOf(+r.points); return `<tr data-href="profile.html?a=${F.esc(p.wallet)}" style="cursor:pointer" class="${F.auth.profile?.id === r.user_id ? "me-row" : ""}"><td class="rank-num">${["🥇", "🥈", "🥉"][i] || i + 1}</td>
+        ${top.map((r, i) => { const p = P(r.user_id), rk = F.season.rankOf(+r.points); return `<tr data-href="profile.html?a=${F.esc(p.wallet)}" style="cursor:pointer" class="${F.auth.profile?.id === r.user_id ? "me-row" : ""}"><td class="rank-num">${F.medal(i)}</td>
           <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
           <td><span class="rk rk-${rk.id}">${rk.ic} ${rk.name}</span></td><td class="num"><b>${(+r.points).toLocaleString()}</b></td>
           <td class="num">${r.posts}</td><td class="num">${r.likes}</td><td class="num">${r.trades}</td><td class="num ${+r.profit > 0 ? "up" : +r.profit < 0 ? "down" : ""}">${F.fmtSol(+r.profit, 2)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="empty-state"><b>The season just started</b>Post, trade and visit daily to climb the ranks.</div>`}
-      <h3 style="margin:26px 0 12px;font-size:15px">🏛️ Past seasons</h3>
-      ${seasonsPast.size ? `<div class="hof">${[...seasonsPast.entries()].map(([s, rows]) => `<div class="hof-week"><div class="hof-date">${F.esc(F.season.label(Date.parse(s + "T00:00:00Z")))}</div>${rows.map((r) => `<div class="hof-item"><span>${["🥇", "🥈", "🥉"][r.place - 1]}</span>${who(P(r.user_id))}<span class="rk rk-${r.rank}" style="margin-left:auto">${R.find((x) => x.id === r.rank)?.ic || ""} ${(+r.points).toLocaleString()}</span></div>`).join("")}</div>`).join("")}</div>` : `<p class="muted" style="font-size:13px">The first season ends on the 1st — winners appear here.</p>`}`;
+      <h3 style="margin:26px 0 12px;font-size:15px">${F.ic("columns")} Past seasons</h3>
+      ${seasonsPast.size ? `<div class="hof">${[...seasonsPast.entries()].map(([s, rows]) => `<div class="hof-week"><div class="hof-date">${F.esc(F.season.label(Date.parse(s + "T00:00:00Z")))}</div>${rows.map((r) => `<div class="hof-item"><span>${F.medal(r.place - 1)}</span>${who(P(r.user_id))}<span class="rk rk-${r.rank}" style="margin-left:auto">${R.find((x) => x.id === r.rank)?.ic || ""} ${(+r.points).toLocaleString()}</span></div>`).join("")}</div>`).join("")}</div>` : `<p class="muted" style="font-size:13px">The first season ends on the 1st — winners appear here.</p>`}`;
     seCountdown(); clearInterval(seTimer); seTimer = setInterval(seCountdown, 30000);
   }
 

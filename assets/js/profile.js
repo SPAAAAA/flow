@@ -152,12 +152,12 @@
       const s = e.target.closest("[data-pshare]");
       if (s) { e.stopPropagation(); const r = rows[Number(s.dataset.pshare)]; const c = r.coin || {};
         return F.openShare({ tag: "MY TRADE", big: F.fmtPct(r.pct), up: r.total >= 0, line1: `${F.fmtSol(r.total)} on $${c.symbol || r.symbol}`, line2: `Bought ${r.bs.toFixed(3)} SOL · ${r.ss ? `sold ${r.ss.toFixed(3)} SOL` : "still holding"}`,
-          coin: { image: c.image, symbol: c.symbol || r.symbol, name: c.name }, user: F.shareUser(), url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin.html?c=" + r.mint, text: `${F.fmtPct(r.pct)} on $${c.symbol || r.symbol} 🌊` }); }
+          coin: { image: c.image, symbol: c.symbol || r.symbol, name: c.name }, user: F.shareUser(), url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin.html?c=" + r.mint, text: `${F.fmtPct(r.pct)} on $${c.symbol || r.symbol} on FLOW` }); }
     };
     const sa = F.$("#pnl-share-all");
     if (sa) sa.onclick = () => { const best = rows.slice().sort((a, b2) => b2.total - a.total)[0]?.coin;
       F.openShare({ tag: "MY PNL", big: F.fmtSol(tot, 2), up: tot >= 0, line1: `${F.fmtPct(spent ? (tot / spent) * 100 : null)} across ${rows.length} coin${rows.length > 1 ? "s" : ""}`, line2: `Win rate ${closed.length ? Math.round((wins / closed.length) * 100) + "%" : "—"} · verified on-chain`,
-        coin: { image: best?.image || member.avatar_url, symbol: "PNL", name: `${F.displayName(member).replace(/<[^>]+>/g, "")} on FLOW` }, user: F.shareUser(), url: location.href.split("#")[0], text: `My FLOW PnL: ${F.fmtSol(tot, 2)} 🌊` }); };
+        coin: { image: best?.image || member.avatar_url, symbol: "PNL", name: `${F.displayName(member).replace(/<[^>]+>/g, "")} on FLOW` }, user: F.shareUser(), url: location.href.split("#")[0], text: `My FLOW PnL: ${F.fmtSol(tot, 2)}` }); };
   }
 
   /* ---------- achievements button + showcase ---------- */
@@ -167,12 +167,12 @@
     if (!slot || !F.achievements || !F.auth.enabled || !member) return;
     if (achFor === member.id + (F.auth.profile?.id || "")) return;
     achFor = member.id + (F.auth.profile?.id || "");
-    slot.innerHTML = `<button class="btn btn-ghost btn-sm ach-btn" id="achbtn">🏆 Achievements <span class="muted">…</span></button>`;
+    slot.innerHTML = `<button class="btn btn-ghost btn-sm ach-btn" id="achbtn">${F.ic("trophy")} Achievements <span class="muted">…</span></button>`;
     F.$("#achbtn").onclick = () => F.openAchievements(member);
     try {
       const list = F.achievements.evaluate(await F.achievements.statsFor(member.id));
       const got = list.filter((a) => a.done);
-      F.$("#achbtn").innerHTML = `🏆 Achievements <span class="ach-count">${got.length}/${list.length}</span>`;
+      F.$("#achbtn").innerHTML = `${F.ic("trophy")} Achievements <span class="ach-count">${got.length}/${list.length}</span>`;
       const ord = { u: 0, c: 1, r: 2, e: 3, l: 4 };
       const top = got.sort((a, b) => ord[b.r] - ord[a.r]).slice(0, 7);
       if (show) {
@@ -257,7 +257,7 @@
       F.$$("[data-pr]", el).forEach((b) => (b.onclick = () => { PC.range = b.dataset.pr; F.store.set("pnlRange", PC.range); renderPnlCard(); }));
       const sh = F.$("#pc-share");
       if (sh) sh.onclick = () => F.openShare({ tag: `MY PNL · ${PC.range === "ALL" ? "ALL TIME" : PC.range}`, big: money(usd(profit), true).replace(/\.\d\d$/, ""), up, line1: `${F.fmtPct(pct)} profit${rank ? ` · Rank #${rank} on FLOW` : ""}`, line2: `Realized ${money(usd(pReal), true)} · Unrealized ${money(usd(unreal), true)}`,
-        coin: { image: member.avatar_url, symbol: "PNL", name: "Verified on-chain" }, user: F.shareUser(), url: location.href.split("#")[0], text: `My FLOW PnL: ${money(usd(profit), true)} 🌊` });
+        coin: { image: member.avatar_url, symbol: "PNL", name: "Verified on-chain" }, user: F.shareUser(), url: location.href.split("#")[0], text: `My FLOW PnL: ${money(usd(profit), true)}` });
     } finally { PC.busy = false; if (PC.again) { PC.again = false; setTimeout(renderPnlCard, 50); } }
   }
   function drawChart(box, pts, up) {
@@ -303,7 +303,7 @@
     const link = F.inviteLink(F.auth.profile);
     const s = F.levels?.get(F.auth.profile.id);
     el.innerHTML = `<div class="invite-card"><div class="invite-ic">${F.icons.gift}</div>
-      <div style="flex:1;min-width:0"><b>Invite friends to ${F.esc(F.cfg.siteName)}</b><div class="muted" style="font-size:13px">+100 XP for every friend who joins with your link${s ? ` · <b style="color:var(--text)">${s.invites || 0}</b> joined so far` : ""}. Invite 1 for 🎟️ Recruiter, 10 for 📣 Ambassador.</div>
+      <div style="flex:1;min-width:0"><b>Invite friends to ${F.esc(F.cfg.siteName)}</b><div class="muted" style="font-size:13px">+100 XP for every friend who joins with your link${s ? ` · <b style="color:var(--text)">${s.invites || 0}</b> joined so far` : ""}. Invite 1 for the Recruiter badge, 10 for Ambassador.</div>
         <div class="invite-link"><input readonly value="${F.esc(link)}" id="invlink"><button class="btn btn-primary btn-sm" id="invcopy">${F.icons.copy}Copy</button></div></div></div>`;
     F.$("#invcopy").onclick = () => F.copy(link, "Invite link copied");
     F.$("#invlink").onclick = (e) => e.target.select();
@@ -356,7 +356,7 @@
     const i = F.levels.info(member.id); if (!i) { el.innerHTML = ""; return; }
     const b = F.levels.badges(member.id);
     el.innerHTML = `<div class="plevel-row"><span class="lvl-pill lv${Math.min(5, Math.ceil(i.level / 5))}">Lv ${i.level}</span>
-        <div class="xpbar" title="${i.xp} / ${i.next} XP"><i style="width:${i.pct}%"></i></div><span class="muted" style="font-size:12px">${i.xp} / ${i.next} XP</span>${i.streak ? `<span class="streak-pill" title="Visited ${i.streak} days in a row">🔥 ${i.streak}-day streak</span>` : ""}<span id="pseason"></span></div>
+        <div class="xpbar" title="${i.xp} / ${i.next} XP"><i style="width:${i.pct}%"></i></div><span class="muted" style="font-size:12px">${i.xp} / ${i.next} XP</span>${i.streak ? `<span class="streak-pill" title="Visited ${i.streak} days in a row">${F.ic("flame")} ${i.streak}-day streak</span>` : ""}<span id="pseason"></span></div>
       ${b.length ? `<div class="badge-row">${b.map((x) => `<span class="mbadge" title="${F.esc(x.why)}">${x.ic} ${F.esc(x.name)}</span>`).join("")}</div>` : ""}`;
     renderSeason().catch(() => {});
   }
@@ -412,7 +412,7 @@
     }
     const hb = F.$("#phide");
     if (hb) hb.innerHTML = me || connectedHere ? F.hideBalBtn() : "";
-    F.$("#pname").innerHTML = `${member?.name ? F.esc(member.name) : F.short(addr, 6)} ${F.founderBadge(addr)} ${me || connectedHere ? '<span class="badge blue">You</span>' : ""}${member?.banned ? ' <span class="badge suspended" title="This account was suspended for breaking the rules">Suspended</span>' : ""}`;
+    F.$("#pname").innerHTML = `<span class="${F.isAdminW(addr) ? "nm-admin" : ""}">${member?.name ? F.esc(member.name) : F.short(addr, 6)}</span> ${F.founderBadge(addr)} ${me || connectedHere ? '<span class="badge blue">You</span>' : ""}${member?.banned ? ' <span class="badge suspended" title="This account was suspended for breaking the rules">Suspended</span>' : ""}`;
     F.$("#pav").src = member?.avatar_url || F.avatar(addr);
     F.$("#psince").textContent = member ? `Member since ${new Date(member.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}` : "";
     F.$("#pdot").classList.toggle("hidden", !F.online.has(addr));
@@ -426,9 +426,9 @@
     if (pn) { pn.className = pn.className.replace(/\bcn-\S+/g, "").trim(); if (member?.cos_name) pn.classList.add("cn-" + member.cos_name); }
     const ptm = F.$("#pteam");
     if (ptm && member && F.sb) F.sb.from("team_members").select("role,teams(id,name,tag,emblem,color)").eq("user_id", member.id).maybeSingle().then(({ data }) => {
-      const t = data?.teams; ptm.innerHTML = t ? `<a class="pteam tc-bd-${F.esc(t.color)}" href="teams.html?t=${t.id}"><span class="t-emb tc-${F.esc(t.color)} sm">${F.esc(t.emblem)}</span>${F.esc(t.name)} <span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span>${data.role === "owner" ? " 👑" : data.role === "officer" ? " ⭐" : ""}</a>` : ""; });
+      const t = data?.teams; ptm.innerHTML = t ? `<a class="pteam tc-bd-${F.esc(t.color)}" href="teams.html?t=${t.id}"><span class="t-emb tc-${F.esc(t.color)} sm">${F.emblem(t.emblem)}</span>${F.esc(t.name)} <span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span>${data.role === "owner" ? " " + F.ic("crown") : data.role === "officer" ? " " + F.ic("star") : ""}</a>` : ""; });
     const pc = F.$("#pcos");
-    if (pc) pc.innerHTML = (me && F.openCustomize) ? `<button class="btn btn-ghost btn-sm" id="cosbtn">🎨 Customize</button>` : "";
+    if (pc) pc.innerHTML = (me && F.openCustomize) ? `<button class="btn btn-ghost btn-sm" id="cosbtn">${F.ic("palette")} Customize</button>` : "";
     const cb = F.$("#cosbtn"); if (cb) cb.onclick = F.openCustomize;
     if (F.renderSupporters && !renderIdentity.sup) { renderIdentity.sup = true; F.renderSupporters(F.$("#psup"), addr); }
     const bio = F.$("#pbio");

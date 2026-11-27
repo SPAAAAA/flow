@@ -227,12 +227,12 @@
         <div class="ach-hero-desc">${F.esc(a.desc)}${!a.done && !a.noProgress && a.goal > 1 ? ` · <b>${a.pct ? Math.round(a.cur) + "%" : fmtNum(a.cur, a)} / ${a.pct ? a.goal + "%" : fmtNum(a.goal, a)}</b>` : ""}</div>
         <button class="linkish ach-back" data-back>← All achievements</button></div>`;
     const tile = (a) => `<button class="ach-tile ${RAR[a.r].cls} ${a.done ? "on" : ""}" data-ach="${a.id}" title="${F.esc(a.name)} — ${F.esc(a.desc)}">
-        <span class="ach-t-box"><span class="ach-ic">${F.achIcon ? F.achIcon(a, a.done) : a.ic}</span>${!a.done && a.frac > 0 && !a.noProgress ? `<i class="ach-mini" style="width:${Math.max(6, a.frac * 100)}%"></i>` : ""}${a.done ? '<span class="ach-check">✓</span>' : ""}</span>
+        <span class="ach-t-box"><span class="ach-ic">${F.achIcon ? F.achIcon(a, a.done) : a.ic}</span>${!a.done && a.frac > 0 && !a.noProgress ? `<i class="ach-mini" style="width:${Math.max(6, a.frac * 100)}%"></i>` : ""}${a.done ? '<span class="ach-check">' + F.ic("check") + '</span>' : ""}</span>
         <span class="ach-nm">${F.esc(a.name)}</span></button>`;
     const byR = Object.keys(RAR).map((k) => ({ k, all: list.filter((a) => a.r === k).length, got: list.filter((a) => a.r === k && a.done).length }));
     body.innerHTML = `<div id="ach-hero">${heroOverview()}</div>
       <div class="ach-prog"><div class="ach-ring" style="--p:${pct}"><span>${done}</span></div>
-        <div class="ach-prog-main"><b>${done} of ${total} unlocked</b><div class="muted">${next ? `Next: <b style="color:var(--text)">${F.esc(next.name)}</b> · ${togo(next)}` : pct === 100 ? "You've unlocked everything 🎉" : ""}</div>
+        <div class="ach-prog-main"><b>${done} of ${total} unlocked</b><div class="muted">${next ? `Next: <b style="color:var(--text)">${F.esc(next.name)}</b> · ${togo(next)}` : pct === 100 ? "You've unlocked everything" : ""}</div>
           <div class="ach-bar"><i style="width:${next ? next.frac * 100 : 100}%"></i></div></div>
         <div class="ach-pct">${pct}%</div></div>
       <div class="ach-legend">${byR.map((x) => `<span class="ach-chip ${RAR[x.k].cls}"><i></i>${RAR[x.k].name} <b>${x.got}/${x.all}</b></span>`).join("")}</div>
@@ -261,7 +261,7 @@
       cache.delete(p.id);
       const fresh = remember(evaluate(await statsFor(p.id)));
       fresh.sort((a, b) => ORDER[b.r] - ORDER[a.r]).slice(0, 3).forEach((a, i) => setTimeout(() =>
-        F.toast(`🏆 Achievement unlocked · ${RAR[a.r].name}`, `<span class="ach-toast-ic">${F.achIcon ? F.achIcon(a, true, 34) : a.ic}</span> <b>${F.esc(a.name)}</b> — ${F.esc(a.desc)} <a href="profile.html?a=${p.wallet}&ach=1">View</a>`), i * 1200));
+        F.toast(`Achievement unlocked · ${RAR[a.r].name}`, `<span class="ach-toast-ic">${F.achIcon ? F.achIcon(a, true, 34) : a.ic}</span> <b>${F.esc(a.name)}</b> — ${F.esc(a.desc)} <a href="profile.html?a=${p.wallet}&ach=1">View</a>`), i * 1200));
     } catch {}
   }
   let lastId;

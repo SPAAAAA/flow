@@ -127,8 +127,12 @@
   /* ---------------- founder badge ---------------- */
   F.isFounder = (w) => !!w && (CFG.founders || []).includes(w);
   // Styles are inline so the badge always looks right, even if an old stylesheet is cached.
+  // admins (not founders) get a red name and an ADMIN badge; list = config + is_admin flags cached from the database
+  F.admins = new Set([...(CFG.admins || []), ...((() => { try { return JSON.parse(localStorage.getItem("flow_admins") || "[]"); } catch { return []; } })())]);
+  F.isAdminW = (w) => !!w && F.admins.has(w) && !F.isFounder(w);
+  F.adminBadge = (w, small) => !F.isAdminW(w) ? "" : `<span class="admin-badge${small ? " sm" : ""}" title="${F.esc(CFG.siteName)} admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>ADMIN</span>`;
   F.founderBadge = (w, small) => {
-    if (!F.isFounder(w)) return "";
+    if (!F.isFounder(w)) return F.adminBadge(w, small);
     const sz = small ? 10 : 13;
     const st = `display:inline-flex;align-items:center;gap:${small ? 3 : 5}px;padding:${small ? "1px 6px 1px 5px" : "3px 10px 3px 8px"};border-radius:999px;font-size:${small ? 9.5 : 12}px;line-height:1.4;font-weight:800;letter-spacing:.07em;vertical-align:middle;white-space:nowrap;flex:none;color:#1a1300;background:linear-gradient(135deg,#ffe58a,#ffb800 55%,#ffd24d);box-shadow:0 0 0 1px rgba(255,210,77,.6),0 0 18px -4px rgba(255,184,0,.7)`;
     return `<span class="founder${small ? " sm" : ""}" style="${st}" title="Founder of ${F.esc(CFG.siteName)}"><svg width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;flex:none" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>FOUNDER</span>`;
