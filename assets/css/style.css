@@ -1348,3 +1348,209 @@ details.faq{background:var(--panel);border-radius:14px}
 .pshow-t{width:40px;height:40px;padding:0;background:none!important;border:0!important;box-shadow:none!important;font-size:0}
 .pshow-t .achb{filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--rc) 50%,transparent))}
 @media (max-width:520px){.ach-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.ach-t-box{width:56px;height:56px}}
+
+/* =====================================================================
+   TERMINAL — v3 look. Ink-navy desk, IBM Plex, hairline cells instead of
+   floating cards, flat controls, one moving element: the live price tape.
+   ===================================================================== */
+:root{
+  --bg:#0a0e17; --bg-2:#0c111c; --panel:#0e1420; --panel-2:#131a28; --panel-3:#19212f; --panel-4:#212b3c;
+  --border:#1c2535; --border-2:#283245; --hair:#1c2535;
+  --text:#e4e9f1; --text-2:#9aa5b8; --muted:#66718a;
+  --accent:#4d8dff; --accent-2:#8cb4ff; --accent-3:#2f6be0; --accent-soft:rgba(77,141,255,.12); --accent-glow:rgba(77,141,255,.3);
+  --up:#2fd08a; --up-soft:rgba(47,208,138,.12); --down:#f2546b; --down-soft:rgba(242,84,107,.12); --warn:#f5b23c;
+  --radius:6px; --radius-sm:4px; --sidebar:220px; --topbar:56px; --shadow:none;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+body{font-size:14px;letter-spacing:0;font-feature-settings:normal;background:var(--bg)}
+body::before{display:none}
+h1,h2,h3,.section-title h2,.coin-head h1,.profile-head h1,.ach-hero-name{font-family:var(--cond);letter-spacing:0;font-weight:600}
+.mono,.num,table.t .num,.stat .v,.trade-row b,.copy,.card-foot .kv b,.hero-card .sub,.hero-card .chg{font-family:var(--mono);letter-spacing:-.01em}
+
+/* frame: sidebar, top bar, tape, footer */
+.sidebar{background:var(--bg-2);border-right:1px solid var(--hair);padding:16px 10px 12px}
+.brand{padding:2px 8px 12px;gap:9px}
+.brand-mark{width:28px;height:28px;border-radius:5px;background:var(--accent);box-shadow:none}
+.brand-mark svg{width:18px;height:18px}
+.brand-name{font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:.08em}
+.nav-label{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);padding:14px 10px 4px}
+.nav a{height:34px;padding:0 10px;border-radius:4px;border:0;font-size:14px;gap:10px;position:relative}
+.nav a svg{width:16px;height:16px}
+.nav a:hover{background:var(--panel-2)}
+.nav a.active{background:var(--panel-2);border:0;color:var(--text);font-weight:600}
+.nav a.active::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.side-invite{margin:16px 2px 0;padding:12px;border-radius:6px;border:1px dashed var(--border-2);background:none;gap:4px}
+.side-invite b{font-size:13px}
+.side-invite button{height:28px;border-radius:4px;background:var(--panel-3);color:var(--text);border:1px solid var(--border-2)}
+.side-invite button:hover{background:var(--panel-4)}
+.sidebar-foot .socials a{border-radius:4px;background:none}
+.topbar{height:var(--topbar);padding:0 20px;background:var(--bg);backdrop-filter:none;border-bottom:1px solid var(--hair)}
+.search input{height:36px;border-radius:4px;background:var(--panel);border-color:var(--border-2)}
+.search input:focus{box-shadow:none;border-color:var(--accent)}
+.search svg{top:9px}
+.search kbd{top:7px;border-radius:3px}
+.sol-chip{height:34px;border-radius:4px;background:none;border-color:var(--border-2)}
+.sol-chip i{border-radius:2px}
+.wallet-chip{height:34px;border-radius:4px;background:var(--panel)}
+.tape{height:0;overflow:hidden;border-bottom:1px solid transparent;background:var(--bg-2);position:sticky;top:var(--topbar);z-index:29}
+.tape.on{height:34px;border-bottom-color:var(--hair)}
+.tape-track{display:flex;width:max-content;animation:tape 80s linear infinite}
+.tape:hover .tape-track{animation-play-state:paused}
+@keyframes tape{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tape-track{animation:none}}
+.tp{display:flex;align-items:center;gap:7px;height:34px;padding:0 16px;border-right:1px solid var(--hair);font-size:12px;white-space:nowrap;color:var(--text-2)}
+.tp:hover{background:var(--panel)}
+.tp img{width:16px;height:16px;border-radius:3px;object-fit:cover}
+.tp b{color:var(--text);font-weight:600}
+.content{padding:20px 20px 32px;max-width:1600px}
+.footer{padding:10px 20px;font-size:12px;border-top:1px solid var(--hair);background:var(--bg-2);align-items:center}
+.foot-live{display:inline-flex;align-items:center;gap:7px}
+.foot-live i{width:6px;height:6px;border-radius:50%;background:var(--up)}
+
+/* controls */
+.btn{height:34px;padding:0 14px;border-radius:4px;font-size:13px;font-weight:600;box-shadow:none!important}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{filter:none;background:#629bff}
+.btn-ghost{background:var(--panel-2);border:1px solid var(--border-2)}
+.btn-buy{background:var(--up);color:#03140c}
+.btn-buy:hover{filter:none;background:#45dd9b}
+.btn-danger{background:var(--down);color:#fff}
+.btn-sm{height:28px;border-radius:4px}
+.badge{border-radius:3px;padding:2px 6px;font-size:11px;font-weight:500;background:var(--panel-3)}
+.badge.blue::before,.badge.green::before,.badge.warn::before{display:none}
+.badge.blue{background:var(--accent-soft)}
+.badge.green{background:var(--up-soft)}
+.select{height:32px;border-radius:4px}
+.toggle .sw{border-radius:3px;width:30px;height:16px}
+.toggle .sw::after{width:12px;height:12px;top:2px;left:2px;border-radius:2px}
+.toggle input:checked+.sw::after{transform:translateX(14px)}
+.view-toggle,.qb-set{border-radius:4px;padding:2px}
+.view-toggle button,.qb-set button{border-radius:3px}
+.view-toggle button{height:28px}
+.qb-set>span:first-child{font-weight:500}
+
+/* panels become ruled boxes with a header strip */
+.panel{border-radius:6px;padding:14px 16px;background:var(--panel)}
+.panel h3{font-family:var(--cond);font-size:15px;margin:-14px -16px 12px;padding:10px 16px;border-bottom:1px solid var(--hair);background:var(--bg-2);border-radius:6px 6px 0 0}
+.empty-state{border-radius:6px;border-style:solid;border-color:var(--hair)}
+.skeleton{border-radius:4px}
+.modal{border-radius:8px;background:var(--panel)}
+.toast{border-radius:4px;border-left-width:3px;background:var(--panel-2)}
+.chat-fab{border-radius:6px;background:var(--accent);box-shadow:0 8px 20px -8px rgba(0,0,0,.8)}
+
+/* home: section + movers strip as one ruled table of cells */
+.section-title{margin-bottom:10px}
+.section-title h2{font-size:18px;gap:8px}
+.live-dot{width:7px;height:7px;animation:none;box-shadow:0 0 0 3px rgba(47,208,138,.18)}
+.hero{gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:6px;overflow:hidden;margin-bottom:22px}
+.hero-card{border:0;border-radius:0;background:var(--panel);min-height:64px;padding:12px 14px;gap:12px}
+.hero-card:hover{transform:none;background:var(--panel-2);border:0}
+.hero-card .bg{display:none}
+.hero-card .rank{font-family:var(--mono);color:var(--muted);min-width:20px;font-weight:500}
+.hero-card>img{width:36px;height:36px;border-radius:4px}
+.hero-card .nm{font-size:14px}
+.hero-card .chg{background:none!important;padding:0;font-size:13px}
+.toolbar{gap:10px;margin-bottom:12px;padding-bottom:0;border-bottom:1px solid var(--hair)}
+.tabs{background:none;border:0;padding:0;border-radius:0;gap:2px;align-self:flex-end;margin-bottom:-1px}
+.tabs button{padding:10px 12px;border-radius:0;border:0;border-bottom:2px solid transparent;font-size:14px;color:var(--muted);font-weight:500}
+.tabs button:hover{color:var(--text)}
+.tabs button.active{background:none;border:0;border-bottom:2px solid var(--accent);color:var(--text);font-weight:600}
+.toolbar>.toggle,.toolbar>.select,.toolbar>.view-toggle,.toolbar>.qb-set{margin-bottom:8px}
+
+/* coin grid: cells on a hairline lattice, not floating cards */
+.grid{gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:6px;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.grid>.skeleton{border-radius:0;border:0}
+.card{border:0;border-radius:0;background:var(--panel);padding:14px 16px;gap:10px;box-shadow:none}
+.card:hover{transform:none;box-shadow:none;background:var(--panel-2);border:0}
+.card-top{gap:12px;padding-right:30px;align-items:center}
+.card .thumb{width:48px;height:48px;border-radius:4px}
+.card .info{gap:3px}
+.card .name{font-size:15px;font-weight:600}
+.card .sub{font-size:12px}
+.card .ticker{font-family:var(--mono);font-weight:500;color:var(--text-2)}
+.card .meta{margin-top:2px}
+.card .desc{-webkit-line-clamp:1;font-size:13px;color:var(--muted)}
+.card .star{top:12px;right:12px;width:26px;height:26px;border-radius:4px;background:none;border:0}
+.curve-mini{gap:5px}
+.cm-top{font-size:12px}
+.progress{height:3px;border-radius:0}
+.progress i{border-radius:0;background:var(--accent)}
+.card-foot{border-top:1px dashed var(--border-2);padding-top:10px;gap:22px}
+.card-foot .kv>span{font-size:12px}
+.qb-btn{right:16px;bottom:13px;height:28px;border-radius:4px;font-weight:600;color:var(--accent-2);background:var(--accent-soft);border:1px solid rgba(77,141,255,.35)}
+.qb-btn:hover{background:var(--accent);color:#fff}
+
+/* tables */
+.table-wrap{border-radius:6px;background:var(--panel)}
+table.t th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;background:var(--bg-2);padding:9px 14px}
+table.t td{padding:9px 14px}
+table.t tbody tr:hover{background:var(--panel-2)}
+.coin-cell img{border-radius:4px;width:28px;height:28px}
+
+/* coin page */
+.coin-layout{grid-template-columns:minmax(0,1fr) 360px;gap:16px}
+.coin-head{margin-bottom:14px}
+.coin-head img{width:52px;height:52px;border-radius:6px;box-shadow:none}
+.coin-head h1{font-size:26px}
+.coin-head .actions .btn{height:32px;background:var(--panel);border:1px solid var(--border-2)}
+.stats{gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:6px;overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stats>.stat,.stats>.skeleton{border:0;border-radius:0;background:var(--panel)}
+.stat{padding:10px 14px;border-radius:6px}
+.stat .l{font-size:12px;margin-bottom:3px}
+.stat .v{font-size:16px;font-weight:500}
+.chart-bar button{border-radius:3px}
+.chart-bar button.active{background:var(--panel-3);color:var(--text)}
+.subtabs{margin:-14px -16px 12px;padding:0 16px;background:var(--bg-2);border-radius:6px 6px 0 0}
+.subtabs button{padding:11px 0;font-size:13px}
+.bs{border-radius:4px;padding:3px;gap:3px;background:var(--bg-2)}
+.bs button{height:34px;border-radius:3px}
+.bs button.buy.active{color:#03140c}
+.field input{height:48px;border-radius:4px;font-family:var(--mono);font-size:18px;background:var(--bg-2)}
+.field input:focus{box-shadow:none}
+.field .unit{top:8px;border-radius:3px}
+.quick button{height:28px;border-radius:3px;font-family:var(--mono);background:var(--panel-2);border:1px solid var(--border)}
+#qinfo:not(:empty){border-radius:4px;background:var(--bg-2)}
+.trade .btn,#trade .btn#go{height:44px;border-radius:4px;font-size:14px}
+#trade.panel,.coin-side>.panel:first-child{box-shadow:none;border-color:var(--border-2)}
+.curve .progress{height:6px}
+.holder-row .bar{background:var(--accent);border-radius:0}
+
+/* profile, leaderboard, misc */
+.avatar{box-shadow:none;border:2px solid var(--border-2)}
+.podium .p{border-radius:6px}
+.podium .p.first{box-shadow:none;border-color:rgba(245,178,60,.5)}
+.step{border-radius:6px}
+.step .n{border-radius:4px}
+details.faq{border-radius:6px}
+.pnl-card{border-radius:6px}
+
+/* achievements window keeps its illustrated badges, frame goes flat */
+.ach-modal{border-radius:8px!important}
+.ach-hero{border-radius:6px}
+.ach-prog{border-radius:6px}
+.ach-tile{border-radius:6px}
+.ach-chip{border-radius:4px}
+.ach-up{font-family:var(--font);letter-spacing:.04em;font-size:12px}
+
+/* mobile */
+@media (max-width:1100px){.coin-layout{grid-template-columns:1fr}}
+@media (max-width:860px){
+  .topbar{padding:0 10px}
+  .content{padding:12px 10px 20px}
+  .tape.on{height:30px}.tp{height:30px;padding:0 12px}
+  .hero{display:grid;grid-template-columns:1fr 1fr;margin:0 0 18px;padding:0;overflow:hidden}
+  .hero-card{flex:none;padding:10px}
+  .hero-card .rank{display:none}
+  .hero-card>img{width:30px;height:30px}
+  .hero-card .chg{font-size:12px}
+  .grid{grid-template-columns:1fr}
+  .tabs{overflow-x:auto;max-width:100%}
+  .tabbar{background:var(--bg-2)}
+  .tabbar a.active svg{color:var(--accent)}
+}
+/* lattice without gap fill: each cell draws its own right/bottom rule */
+.grid,.hero,.stats{gap:0;background:var(--panel);border:1px solid var(--hair);border-right:0;border-bottom:0}
+.grid>*,.hero>*,.stats>*{border-right:1px solid var(--hair)!important;border-bottom:1px solid var(--hair)!important}
+@media (max-width:860px){.hero>:nth-child(n+5){display:none}}
