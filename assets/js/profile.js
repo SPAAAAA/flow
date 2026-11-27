@@ -176,7 +176,7 @@
       const ord = { u: 0, c: 1, r: 2, e: 3, l: 4 };
       const top = got.sort((a, b) => ord[b.r] - ord[a.r]).slice(0, 7);
       if (show) {
-        show.innerHTML = top.length ? top.map((a) => `<button class="pshow-t ${F.achievements.RAR[a.r].cls}" title="${F.esc(a.name)} · ${F.achievements.RAR[a.r].name}">${a.ic}</button>`).join("") : "";
+        show.innerHTML = top.length ? top.map((a) => `<button class="pshow-t ${F.achievements.RAR[a.r].cls}" title="${F.esc(a.name)} · ${F.achievements.RAR[a.r].name}">${F.achIcon ? F.achIcon(a, true) : a.ic}</button>`).join("") : "";
         show.onclick = () => F.openAchievements(member);
       }
       if (F.qs("ach") && !renderAch.opened) { renderAch.opened = true; F.openAchievements(member); }
