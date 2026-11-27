@@ -4,7 +4,7 @@
   F.layout("admin");
   const root = F.$("#adminpage");
   const me = () => F.auth.profile;
-  const S = { tab: "reports", status: "open", reports: [], profiles: new Map(), booted: false, q: "" };
+  const S = { tab: "support", status: "open", reports: [], profiles: new Map(), booted: false, q: "" };
   const WHAT = { post: "Post", comment: "Comment", chat: "Chat message", dm: "Direct message", user: "Member", coin: "Coin" };
   const REASON = { spam: "Spam", scam: "Scam", abuse: "Abuse", nsfw: "NSFW", impersonation: "Impersonation", other: "Other" };
 
@@ -24,12 +24,18 @@
       <div class="kpis" id="adm-kpis">${Array(6).fill('<div class="skeleton" style="height:66px"></div>').join("")}</div>
       <div class="panel" id="adm-awards"></div>
       <div class="panel">
-        <div class="subtabs" id="adm-tabs"><button data-t="reports">Reports</button><button data-t="members">Members</button></div>
+        <div class="subtabs" id="adm-tabs"><button data-t="support">Support <span class="sup-count" id="sup-count"></span></button><button data-t="reports">Reports</button><button data-t="members">Members</button></div>
         <div id="adm-body"></div>
       </div>`;
     F.$("#adm-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (!b) return; S.tab = b.dataset.t; render(); };
-    loadOverview(); render(); loadAwards();
+    loadOverview(); render(); loadAwards(); supCount();
   }
+
+  async function supCount() {
+    const { count } = await F.sb.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "open");
+    const el = F.$("#sup-count"); if (el) el.textContent = count ? count : "";
+  }
+  setInterval(() => { if (F.$("#sup-count")) supCount(); }, 30000);
 
   /* ---------------- weekly awards: best call needs price history, so the admin confirms it ---------------- */
   async function loadAwards() {
@@ -73,6 +79,8 @@
   }
   function render() {
     F.$$("#adm-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.t === S.tab));
+    if (S.sup) { S.sup.stop(); S.sup = null; }
+    if (S.tab === "support") { S.sup = F.supportAdmin ? F.supportAdmin(F.$("#adm-body")) : null; return; }
     if (S.tab === "reports") renderReportsShell(); else renderMembers();
   }
 

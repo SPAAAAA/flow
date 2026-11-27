@@ -96,15 +96,17 @@
       case "team_call": return `${who} called <b>$${F.esc(n.symbol || "coin")}</b> to your team`;
       case "tip": return `${who} sent you <b>${n.sol_amount ? F.num(n.sol_amount, 4) : ""} SOL</b>`;
       case "mention": return `${who} mentioned you`;
+      case "support": return n.symbol === "closed" ? `Staff closed your support ticket. <b>Rate the help you got</b>` : `${who} from staff replied to your support ticket`;
     }
     return who;
   }
   function href(n) {
     if (n.type === "like" || n.type === "comment" || n.type === "mention") return n.post_id ? `post.html?p=${n.post_id}` : "post.html";
     if (n.type === "buy" || n.type === "sell" || n.type === "team_call") return `coin.html?c=${n.mint}`;
+    if (n.type === "support") return "index.html?support=1";
     return `profile.html?a=${n.actor?.wallet || ""}`;
   }
-  const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target") };
+  const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target"), support: F.ic("chat") };
 
   function renderBell() {
     const slot = F.$("#bell-slot"); if (!slot) return;

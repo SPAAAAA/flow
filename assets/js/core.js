@@ -538,6 +538,7 @@
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="index.html"><span class="brand-mark">${F.logo}</span><span class="brand-name">${F.esc(CFG.siteName)}</span></a>
         <nav class="nav">${NAV.map((n) => `${n.group ? `<div class="nav-label">${n.group}</div>` : ""}<a href="${n.href}" class="${n.key === active ? "active" : ""}" data-nav="${n.key}">${F.icons[n.icon]}${n.label}</a>`).join("")}</nav>
+        <button type="button" class="nav-staff" id="contact-staff">${F.icons.chat}Contact staff</button>
         <div class="side-invite" id="side-invite"><b>Invite friends</b><span>Earn +100 XP for every friend who joins ${F.esc(CFG.siteName)}.</span><button type="button" id="side-invite-btn">Copy invite link</button></div>
         <div class="sidebar-foot">
           ${socials ? `<div class="socials">${socials}</div>` : ""}
@@ -569,6 +570,7 @@
     F.renderWallet();
     setupSearch();
     // sidebar invite card + SOL price chip (helpers live in extras.js, loaded after this file)
+    F.$("#contact-staff").onclick = () => (F.openSupport ? F.openSupport() : null);
     F.$("#side-invite-btn").onclick = async () => {
       const link = F.inviteLink ? F.inviteLink() : location.origin + location.pathname.replace(/[^/]*$/, "");
       if (!/[?&]ref=/.test(link)) return F.toast("Connect your wallet first", "Your personal invite link (+100 XP per friend) appears once you're signed in.", "warn");
