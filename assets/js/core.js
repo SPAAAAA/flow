@@ -545,9 +545,10 @@
           <div class="search" id="search">${F.icons.search}<input id="search-input" placeholder="Search coins or paste a contract / wallet address" autocomplete="off"><kbd>/</kbd></div>
           <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div></div>
         </header>
+        <div class="tape" id="tape" aria-label="Live prices"><div class="tape-track" id="tape-track"></div></div>
         <main class="content" id="content"></main>
         <nav class="tabbar" id="tabbar">${TABBAR.map((n) => `<a href="${n.href}" class="${n.key === active ? "active" : ""}">${F.icons[n.icon]}<span>${n.label}</span></a>`).join("")}</nav>
-        <footer class="footer">${footSocials ? `<div class="foot-socials"><b>Follow ${F.esc(CFG.siteName)}</b>${footSocials}</div>` : ""}<span>Market data: DEX Screener & GeckoTerminal · Swaps routed by Jupiter</span><span>Meme coins are extremely risky. Only trade what you can afford to lose.</span></footer>
+        <footer class="footer">${footSocials ? `<div class="foot-socials"><b>Follow ${F.esc(CFG.siteName)}</b>${footSocials}</div>` : ""}<span class="foot-live"><i></i>Live market data from DEX Screener and GeckoTerminal. Swaps routed by Jupiter.</span><span>Meme coins are extremely risky. Only trade what you can afford to lose.</span></footer>
       </div></div>`);
     F.$("#content", app).appendChild(content);
     body.prepend(app);
@@ -575,6 +576,19 @@
       F.$("#sol-chip").classList.remove("hidden");
     };
     setTimeout(solChip, 600); setInterval(solChip, 300000);
+    // live price tape: the most active coins right now, scrolling under the top bar
+    const tape = async () => {
+      try {
+        const coins = (await F.loadUniverse()).filter((c) => c.chg && c.chg.h1 != null).sort((a, b) => (b.vol.h1 || 0) - (a.vol.h1 || 0)).slice(0, 24);
+        if (!coins.length) return;
+        const item = (c) => `<a class="tp" href="coin.html?c=${c.mint}"><img src="${F.img(c.image, c.mint)}" alt="" loading="lazy"><b>${F.esc(c.symbol)}</b><span class="mono">${F.price(c.priceUsd)}</span><span class="mono ${c.chg.h1 >= 0 ? "up" : "down"}">${c.chg.h1 >= 0 ? "+" : ""}${c.chg.h1.toFixed(Math.abs(c.chg.h1) >= 100 ? 0 : 1)}%</span></a>`;
+        const row = coins.map(item).join("");
+        const t = F.$("#tape-track"); t.innerHTML = row + row;
+        t.style.animationDuration = Math.max(40, coins.length * 4) + "s";
+        F.$("#tape").classList.add("on");
+      } catch {}
+    };
+    setTimeout(tape, 900); setInterval(tape, 60000);
     welcome();
     // eager reconnect
     const last = F.store.get("wallet", null);

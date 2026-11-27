@@ -155,7 +155,7 @@
   F.achBadge = (glyph, r, on, label, size) => {
     const k = ++uid, p = on ? PAL[r] : LOCK, g = G[glyph] || G.star;
     const gc = on ? "#ffffff" : "#5d6577";
-    const lb = label ? `<g><rect x="${48 - (label.length * 4.2 + 9)}" y="74" width="${label.length * 8.4 + 18}" height="17" rx="8.5" fill="${on ? "#0b0d12" : "#12151c"}" stroke="${on ? p[0] : "#3b4252"}" stroke-width="1.5"/><text x="48" y="86.3" text-anchor="middle" font-family="Geist Mono,ui-monospace,monospace" font-size="10.5" font-weight="700" fill="${on ? p[2] : "#6b7386"}">${label}</text></g>` : "";
+    const lb = label ? `<g><rect x="${48 - (label.length * 4.2 + 9)}" y="74" width="${label.length * 8.4 + 18}" height="17" rx="8.5" fill="${on ? "#0b0d12" : "#12151c"}" stroke="${on ? p[0] : "#3b4252"}" stroke-width="1.5"/><text x="48" y="86.3" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="10.5" font-weight="700" fill="${on ? p[2] : "#6b7386"}">${label}</text></g>` : "";
     return `<svg class="achb" viewBox="0 0 96 96" ${size ? `width="${size}" height="${size}"` : ""} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs><linearGradient id="ab${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient>
 <radialGradient id="ah${k}" cx=".5" cy=".2" r=".7"><stop offset="0" stop-color="#fff" stop-opacity="${on ? 0.45 : 0.08}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>

@@ -5,13 +5,13 @@
   const root = F.$("#home");
 
   const TABS = [
-    { id: "trending", label: F.icons.flame + "Trending" },
+    { id: "trending", label: "Trending" },
     { id: "new", label: "New" },
     { id: "graduating", label: "About to graduate" },
     { id: "gainers", label: "Top gainers" },
     { id: "mcap", label: "Market cap" },
     { id: "volume", label: "Volume" },
-    { id: "watchlist", label: "★ Watchlist" },
+    { id: "watchlist", label: "Watchlist" },
   ];
   const state = {
     tab: F.qs("tab") || F.store.get("tab", "trending"),
@@ -28,7 +28,7 @@
   if (!TABS.some((t) => t.id === state.tab)) state.tab = "trending";
 
   root.innerHTML = `
-    <div class="section-title"><h2>Now trending<span class="live-dot"></span></h2><span class="muted" id="updated"></span></div>
+    <div class="section-title"><h2><span class="live-dot"></span>Most active right now</h2><span class="muted" id="updated"></span></div>
     <div class="hero" id="hero">${Array(8).fill('<div class="skeleton" style="height:72px"></div>').join("")}</div>
     <div id="flowtrend" class="hidden">
       <div class="section-title"><h2>🌊 Trending on ${F.esc(F.cfg.siteName)}</h2><span class="muted" style="font-size:12px">Most posted about & traded by members · 24h</span></div>

@@ -200,7 +200,7 @@
     const el = F.$("#chart");
     chart = LightweightCharts.createChart(el, {
       autoSize: true,
-      layout: { background: { color: "transparent" }, textColor: "#687186", fontFamily: "Geist Mono, monospace" },
+      layout: { background: { color: "transparent" }, textColor: "#687186", fontFamily: "IBM Plex Mono, monospace" },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
       rightPriceScale: { borderColor: "#1b202b" },
       timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false },
