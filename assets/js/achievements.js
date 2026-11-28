@@ -125,8 +125,8 @@
     // ---------- Style ----------
     { cat: "Style", id: "dressed", ic: "👔", name: "Dressed Up", r: "u", desc: "Equip a frame, name colour or banner effect", cur: (s) => n(s.cosmetics), goal: 1, unit: "cosmetic" },
     { cat: "Style", id: "drip", ic: "💅", name: "Full Drip", r: "r", desc: "Wear a frame, name colour and banner effect at once", cur: (s) => n(s.cosmetics), goal: 3, unit: "cosmetics" },
-    { cat: "Style", id: "collector_c", ic: "🧥", name: "Wardrobe", r: "e", desc: "Unlock 10 cosmetics", cur: (s) => n(s._cos_unlocked), goal: 10, unit: "cosmetics unlocked" },
-    { cat: "Style", id: "collector_all", ic: "👑", name: "Trendsetter", r: "l", desc: "Unlock every cosmetic", cur: (s) => n(s._cos_unlocked), goal: 16, unit: "cosmetics unlocked" },
+    { cat: "Style", id: "collector_c", ic: "🧥", name: "Wardrobe", r: "e", desc: "Unlock 10 cosmetics with a plan", cur: (s) => n(s._cos_unlocked), goal: 10, unit: "cosmetics unlocked" },
+    { cat: "Style", id: "collector_all", ic: "👑", name: "Trendsetter", r: "l", desc: "Unlock every cosmetic with a plan", cur: (s) => n(s._cos_unlocked), goal: 16, unit: "cosmetics unlocked" },
     { cat: "Style", id: "invite_style", ic: "🪞", name: "Mirror Mirror", r: "c", desc: "Upload a picture and pick a name colour", cur: (s) => b(s.has_avatar) + b(s.cosmetics > 0), goal: 2, unit: "steps" },
 
     // ---------- Competitions & growth ----------
@@ -148,6 +148,7 @@
     const [{ data, error }, ts] = await Promise.all([F.sb.rpc("achievement_stats", { uid }), F.sb.rpc("team_stats", { uid }).then((r) => r.data || {}, () => ({}))]);
     if (error || !data) throw error || new Error("No data");
     const s = { ...data, ...ts };
+    try { if (F.auth?.profile?.id === uid) s._wallet = F.auth.profile.wallet; else { const { data: pw } = await F.sb.from("profiles").select("wallet").eq("id", uid).maybeSingle(); s._wallet = pw?.wallet; } } catch {}
     // trade results from verified trades
     try {
       const rows = await F.pnl(uid);
@@ -169,7 +170,7 @@
       // cosmetics unlock from achievement counts — count them from the non-Style achievements
       const base = LIST.filter((a) => a.cat !== "Style").map((a) => ({ r: a.r, done: Math.max(0, a.cur(s) || 0) >= a.goal }));
       const c = { all: 0, u: 0, c: 0, r: 0, e: 0, l: 0 }; base.filter((a) => a.done).forEach((a) => { c.all++; c[a.r]++; });
-      s._cos_unlocked = Object.values(F.COS).flat().filter((x) => x.id !== "founder" && x.t(c, "")).length;
+      s._cos_unlocked = Object.values(F.COS).flat().filter((x) => x.id !== "founder" && x.t(c, s._wallet || "")).length;
     }
     return LIST.map((a) => {
       const cur = Math.max(0, a.cur(s) || 0);

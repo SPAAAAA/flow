@@ -14,7 +14,8 @@
     const w = p?.wallet || wallet, n = F.esc(p?.name || F.short(w));
     if (F.isAdminW && F.isAdminW(w)) return `<span class="nm-admin">${n}</span>`;
     const pl = F.planOf && F.planOf(w);
-    if (pl?.plan === "elite") return `<span class="nm-elite">${n}</span>`;
+    const own = p?.cos_name || (F.cosOf && F.cosOf(w)?.cos_name); // a picked name colour wins over the plan default
+    if (pl?.plan === "elite" && !own) return `<span class="nm-elite">${n}</span>`;
     if (pl?.plan === "plus") return `<span class="nm-plus">${n}</span>`;
     return n;
   };

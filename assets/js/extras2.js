@@ -127,30 +127,33 @@
       <p class="note" style="margin:8px 0 0">Every tip is checked on the Solana blockchain.</p></div>`;
   };
 
-  /* ================= cosmetics (unlocked by achievements) ================= */
+  /* ================= cosmetics (come with FLOW plans: Plus / Pro / Elite) ================= */
+  const PLAN_RANK = { plus: 1, pro: 2, elite: 3 };
+  const rankOf = (w) => PLAN_RANK[F.planOf?.(w)?.plan] || 0;
+  const needs = (plan) => ({ plan, req: `${{ plus: "Plus", pro: "Pro", elite: "Elite" }[plan]} plan`, t: (c, w) => rankOf(w) >= PLAN_RANK[plan] });
   const COS = {
     frame: [
-      { id: "wave", name: "Wave", req: "Unlock 5 achievements", t: (c) => c.all >= 5 },
-      { id: "emerald", name: "Emerald", req: "Unlock 3 Common (green) achievements", t: (c) => c.c >= 3 },
-      { id: "sapphire", name: "Sapphire", req: "Unlock 3 Rare (blue) achievements", t: (c) => c.r >= 3 },
-      { id: "amethyst", name: "Amethyst", req: "Unlock 2 Epic (purple) achievements", t: (c) => c.e >= 2 },
-      { id: "gold", name: "Golden", req: "Unlock a Legendary achievement", t: (c) => c.l >= 1 },
-      { id: "prism", name: "Prism", req: "Unlock 30 achievements", t: (c) => c.all >= 30 },
+      { id: "wave", name: "Wave", ...needs("pro") },
+      { id: "emerald", name: "Emerald", ...needs("pro") },
+      { id: "sapphire", name: "Sapphire", ...needs("pro") },
+      { id: "amethyst", name: "Amethyst", ...needs("pro") },
+      { id: "gold", name: "Golden", ...needs("elite") },
+      { id: "prism", name: "Prism", ...needs("elite") },
       { id: "founder", name: "Founder", req: "Founder only", t: (c, w) => (CFG.founders || []).includes(w) },
     ],
     name: [
-      { id: "blue", name: "Ocean blue", req: "Unlock 3 achievements", t: (c) => c.all >= 3 },
-      { id: "green", name: "Mint green", req: "Unlock 5 Common (green) achievements", t: (c) => c.c >= 5 },
-      { id: "ice", name: "Ice", req: "Unlock 2 Rare (blue) achievements", t: (c) => c.r >= 2 },
-      { id: "violet", name: "Violet", req: "Unlock an Epic (purple) achievement", t: (c) => c.e >= 1 },
-      { id: "gold", name: "Gold shimmer", req: "Unlock a Legendary achievement", t: (c) => c.l >= 1 },
-      { id: "rainbow", name: "Rainbow", req: "Unlock 40 achievements", t: (c) => c.all >= 40 },
+      { id: "blue", name: "Ocean blue", ...needs("plus") },
+      { id: "green", name: "Mint green", ...needs("pro") },
+      { id: "ice", name: "Ice", ...needs("pro") },
+      { id: "violet", name: "Violet", ...needs("pro") },
+      { id: "gold", name: "Gold shimmer", ...needs("elite") },
+      { id: "rainbow", name: "Rainbow", ...needs("elite") },
     ],
     fx: [
-      { id: "sparkle", name: "Sparkles", req: "Unlock 10 achievements", t: (c) => c.all >= 10 },
-      { id: "waves", name: "Waves", req: "Unlock 5 Rare (blue) achievements", t: (c) => c.r >= 5 },
-      { id: "aurora", name: "Aurora", req: "Unlock 3 Epic (purple) achievements", t: (c) => c.e >= 3 },
-      { id: "goldrays", name: "Gold rays", req: "Unlock 2 Legendary achievements", t: (c) => c.l >= 2 },
+      { id: "sparkle", name: "Sparkles", ...needs("plus") },
+      { id: "waves", name: "Waves", ...needs("pro") },
+      { id: "aurora", name: "Aurora", ...needs("elite") },
+      { id: "goldrays", name: "Gold rays", ...needs("elite") },
     ],
   };
   F.COS = COS;
@@ -218,7 +221,7 @@
   F.openCustomize = async () => {
     const p = me(); if (!p) return F.auth.signIn();
     const m = F.h(`<div class="modal-bg"><div class="modal cos-modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">${F.ic("palette")} Customize your look</h3><button class="icon-btn" data-x>${F.icons.close}</button></div>
-      <p style="margin:0 0 12px;font-size:13px">Unlock frames, name colors and banner effects by earning achievements. Everyone sees them in chat, posts and on your profile.</p><div id="cos-body"><div class="skeleton" style="height:240px"></div></div></div></div>`);
+      <p style="margin:0 0 12px;font-size:13px">Frames, name colours and banner effects come with ${F.esc(CFG.siteName)} plans. Everyone sees them in chat, posts and on your profile.</p><div id="cos-plan"></div><div id="cos-body"><div class="skeleton" style="height:240px"></div></div></div></div>`);
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); });
     document.body.appendChild(m);
     let un; try { un = await F.unlockedCos(p); } catch (e) { F.$("#cos-body", m).innerHTML = `<p class="muted">Couldn't load: ${F.esc(e.message || "")}</p>`; return; }
@@ -227,12 +230,15 @@
     const draw = () => {
       const tile = (k, x) => { const ok = !x || un.out[k].has(x.id), on = (sel[k] || null) === (x ? x.id : null);
         const prev = k === "frame" ? `<span class="cos-av ${x ? "cf-" + x.id : ""}"><img src="${av}" alt=""></span>` : k === "name" ? `<span class="cos-nm ${x ? "cn-" + x.id : ""}"><b>${nm}</b></span>` : `<span class="cos-fx ${x ? "fx-" + x.id : ""}"></span>`;
-        return `<button class="cos-tile ${on ? "on" : ""} ${ok ? "" : "locked"}" data-ck="${k}" data-cv="${x ? x.id : ""}" ${ok ? "" : "disabled"} title="${x ? F.esc(x.req) : "None"}">${prev}<span class="cos-t-n">${x ? F.esc(x.name) : "None"}</span>${ok ? "" : `<span class="cos-lock">${F.ic("unlock")} ${F.esc(x.req)}</span>`}</button>`; };
+        const tag = x?.plan ? `<span class="plan-badge sm ${x.plan}" style="--c:${F.PLAN_INFO[x.plan].color}">${F.PLAN_INFO[x.plan].name.toUpperCase()}</span>` : "";
+        return `<button class="cos-tile ${on ? "on" : ""} ${ok ? "" : "locked"}" data-ck="${k}" data-cv="${x ? x.id : ""}" ${ok ? "" : 'data-locked="1"'} title="${x ? F.esc(x.req) : "None"}">${tag ? `<span class="cos-tag">${tag}</span>` : ""}${prev}<span class="cos-t-n">${x ? F.esc(x.name) : "None"}</span>${ok ? "" : `<span class="cos-lock">${F.ic("unlock")} Get ${F.esc(x.req)}</span>`}</button>`; };
+      const pl = F.planOf?.(p.wallet);
+      F.$("#cos-plan", m).innerHTML = pl ? "" : `<a class="cos-up" href="upgrade.html"><span>${F.icons.upgrade || ""}<b>You're on Free.</b> Upgrade to Plus, Pro or Elite to unlock these looks.</span><span class="btn btn-primary btn-sm">See plans</span></a>`;
       F.$("#cos-body", m).innerHTML = [["frame", "Avatar frames"], ["name", "Name colors"], ["fx", "Banner effects"]].map(([k, t]) => `<div class="cos-sec"><b>${t}</b><div class="cos-grid">${tile(k, null)}${COS[k].filter((x) => x.id !== "founder" || un.out.frame.has("founder")).map((x) => tile(k, x)).join("")}</div></div>`).join("")
-        + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px"><span class="muted" style="font-size:12px">${un.c.all} achievements unlocked</span><button class="btn btn-primary" id="cos-save">Save look</button></div>`;
+        + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px"><span class="muted" style="font-size:12px">${pl ? `Your plan: ${F.PLAN_INFO[pl.plan].name} until ${new Date(pl.until).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : "Free plan"}</span><button class="btn btn-primary" id="cos-save">Save look</button></div>`;
       F.$("#cos-save", m).onclick = save;
     };
-    m.addEventListener("click", (e) => { const t = e.target.closest("[data-ck]"); if (!t || t.disabled) return; sel[t.dataset.ck] = t.dataset.cv || null; draw(); });
+    m.addEventListener("click", (e) => { const t = e.target.closest("[data-ck]"); if (!t) return; if (t.dataset.locked) { location.href = "upgrade.html"; return; } sel[t.dataset.ck] = t.dataset.cv || null; draw(); });
     async function save() {
       const b = F.$("#cos-save", m); b.disabled = true;
       const { data, error } = await F.sb.from("profiles").update({ cos_frame: sel.frame, cos_name: sel.name, cos_fx: sel.fx }).eq("id", p.id).select().single();
