@@ -1,4 +1,4 @@
-/* FLOW extras 3: paper trading (100 practice SOL), live trade feed, chart clips. */
+/* FLOW extras 3: live trade feed, chart clips. */
 (function () {
   const F = window.FLOW;
   if (!F) return;
@@ -6,91 +6,6 @@
   const err = (e) => F.toast("Couldn't do that", F.esc(e?.message || String(e)), "warn");
   const PROF = "user:profiles(id,wallet,name,avatar_url)";
   const solTxt = (v, d = 3) => (v == null || isNaN(v) ? "—" : `${(+v).toFixed(Math.abs(v) < 1 ? Math.min(4, d + 1) : d)} SOL`);
-
-  /* =====================================================================
-     PAPER TRADING
-     ===================================================================== */
-  F.paper = {
-    me: async () => { const { data, error } = await F.sb.rpc("paper_me", {}); if (error) throw error; return data; },
-    trade: async (mint, side, amt) => { const { data, error } = await F.sb.rpc("paper_trade", { m: mint, side, amt }); if (error) throw error; document.dispatchEvent(new CustomEvent("flow:paper", { detail: data })); return data; },
-    reset: async () => { const { error } = await F.sb.rpc("paper_reset"); if (error) throw error; document.dispatchEvent(new CustomEvent("flow:paper")); },
-  };
-
-  // practice panel on the coin page
-  F.mountPaper = (el, getCoin) => {
-    if (!el || !F.auth?.enabled) return;
-    const S = { side: "buy", acc: null, busy: false };
-    const pos = () => (S.acc?.positions || []).find((p) => p.mint === getCoin()?.mint);
-    const draw = () => {
-      const c = getCoin() || {}, p = pos();
-      if (!me()) {
-        el.innerHTML = `<h3>${F.ic("sparkle")} Paper trading</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Practise with 100 free paper SOL at live prices. No wallet funds, no risk.</p><button class="btn btn-ghost" style="width:100%" id="pp-in">Sign in to start</button>`;
-        F.$("#pp-in", el).onclick = () => F.auth.signIn();
-        return;
-      }
-      const bal = S.acc ? +S.acc.balance : null;
-      const held = p ? +p.held : 0, val = held * (c.priceUsd || 0);
-      const avgCost = p && p.buy_tokens > 0 ? p.buy_sol / p.buy_tokens : 0;
-      const solUsd = F._solUsd || 0;
-      const unreal = held > 0 && solUsd && c.priceUsd ? (c.priceUsd / solUsd) * held - avgCost * held : null;
-      const realized = p && p.sell_tokens > 0 ? p.sell_sol - p.sell_tokens * avgCost : 0;
-      const total = (unreal || 0) + realized, spent = p ? +p.buy_sol : 0, pct = spent ? (total / spent) * 100 : 0;
-      el.innerHTML = `<h3>${F.ic("sparkle")} Paper trading <span class="pp-tag">practice</span></h3>
-        <div class="trade-row"><span>Paper balance</span><b class="mono">${bal == null ? "…" : solTxt(bal, 3)}</b></div>
-        <div class="bs pp-bs"><button class="buy ${S.side === "buy" ? "active" : ""}" data-side="buy">Buy</button><button class="sell ${S.side === "sell" ? "active" : ""}" data-side="sell">Sell</button></div>
-        ${S.side === "buy"
-          ? `<div class="field"><input id="pp-amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="unit">SOL</span></div><div class="quick">${[0.5, 1, 5, 10].map((v) => `<button data-v="${v}">${v} SOL</button>`).join("")}</div>`
-          : `<div class="quick pp-sell">${[25, 50, 100].map((v) => `<button data-p="${v}">${v === 100 ? "Sell all" : v + "%"}</button>`).join("")}</div>`}
-        ${S.side === "buy" ? `<button class="btn btn-buy" style="width:100%" id="pp-go">Paper buy $${F.esc(c.symbol || "")}</button>` : ""}
-        ${p && (held > 0 || realized) ? `<div class="pp-pos">
-          <div class="trade-row"><span>Paper holding</span><b class="mono">${F.num(held)} ${F.esc(c.symbol || "")}</b></div>
-          <div class="trade-row"><span>Value</span><b class="mono">${F.usd(val)}</b></div>
-          <div class="trade-row"><span>Profit / loss</span><b class="mono ${total >= 0 ? "up" : "down"}">${F.fmtSol(total)} (${F.fmtPct(pct)})</b></div>
-          <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px" id="pp-clip">${F.ic("rocket")} Make a clip of this trade</button></div>` : ""}
-        <div class="pp-foot"><a href="leaderboard.html?tab=paper">Paper leaderboard</a><button class="linkish" id="pp-reset">Reset to 100 SOL</button></div>`;
-      F.$$("[data-side]", el).forEach((b) => (b.onclick = () => { S.side = b.dataset.side; draw(); }));
-      F.$$("[data-v]", el).forEach((b) => (b.onclick = () => { F.$("#pp-amt", el).value = b.dataset.v; }));
-      const run = async (side, amt) => {
-        if (S.busy) return; S.busy = true;
-        try {
-          const r = await F.paper.trade(c.mint, side, amt);
-          F.toast(side === "buy" ? `Paper bought $${F.esc(r.symbol || c.symbol)}` : `Paper sold $${F.esc(r.symbol || c.symbol)}`, `${solTxt(r.sol)} at ${F.price(r.price_usd)}. Balance ${solTxt(r.balance)}`);
-          await load();
-        } catch (e) { err(e); } finally { S.busy = false; }
-      };
-      const go = F.$("#pp-go", el);
-      if (go) go.onclick = () => { const v = parseFloat((F.$("#pp-amt", el).value || "").replace(",", ".")); if (!(v > 0)) return F.toast("Enter an amount", "", "warn"); run("buy", v); };
-      F.$$("[data-p]", el).forEach((b) => (b.onclick = () => run("sell", +b.dataset.p / 100)));
-      F.$("#pp-reset", el).onclick = async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to reset"; return; } try { await F.paper.reset(); F.toast("Paper account reset", "You have 100 paper SOL again."); load(); } catch (e) { err(e); } };
-      const clip = F.$("#pp-clip", el);
-      if (clip) clip.onclick = () => F.makeClip({ coin: c, from: Date.parse(p.first_at), to: held > 0 ? Date.now() : Date.parse(p.last_at), pct, profitSol: total, label: "PAPER TRADE", user: F.shareUser && F.shareUser() });
-    };
-    const load = async () => { if (!me()) return draw(); try { S.acc = await F.paper.me(); } catch { S.acc = { balance: 100, positions: [] }; } try { F._solUsd = await F.solUsd(); } catch {} draw(); };
-    draw(); load();
-    document.addEventListener("flow:auth", load);
-    return { refresh: load };
-  };
-
-  // paper leaderboard (used by leaderboard.js)
-  F.renderPaperBoard = async (body, setSub) => {
-    setSub && setSub("Best paper traders: realized profit from 100 practice SOL at live prices. Reset any time to start over.");
-    body.innerHTML = `<div class="skeleton" style="height:300px"></div>`;
-    if (!F.sb) { body.innerHTML = `<div class="empty-state"><b>Paper trading is offline</b>Try again in a minute.</div>`; return; }
-    const { data, error } = await F.sb.rpc("paper_board", { lim: 50 });
-    if (error) { body.innerHTML = `<div class="empty-state"><b>Couldn't load</b>${F.esc(error.message)}</div>`; return; }
-    const rows = data || [];
-    if (!rows.length) { body.innerHTML = `<div class="empty-state"><b>No paper traders yet</b>Open any coin and use the Paper trading box to practise with 100 free SOL.</div>`; return; }
-    const ids = rows.map((r) => r.user_id);
-    const { data: ps } = await F.sb.from("profiles").select("id,wallet,name,avatar_url").in("id", ids);
-    const P = new Map((ps || []).map((p) => [p.id, p]));
-    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th class="num">Profit</th><th class="num">Paper balance</th><th class="num">Volume</th><th class="num">Trades</th><th class="num">Winning coins</th></tr></thead><tbody>
-      ${rows.map((r, i) => { const p = P.get(r.user_id) || {}; return `<tr data-href="profile.html?a=${F.esc(p.wallet || "")}" style="cursor:pointer"><td class="rank-num">${F.medal ? F.medal(i) : i + 1}</td>
-        <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
-        <td class="num"><b class="${r.pnl >= 0 ? "up" : "down"}">${F.fmtSol(+r.pnl)}</b></td><td class="num">${solTxt(+r.balance, 2)}</td>
-        <td class="num">${(+r.volume).toFixed(2)} SOL</td><td class="num">${r.trades}</td><td class="num">${r.wins}/${r.coins}</td></tr>`; }).join("")}
-      </tbody></table></div><p class="note">Paper trades use real live prices from DEX Screener, checked by the server. Counts sold coins at the average buy price since each member's last reset.</p>`;
-    body.onclick = (e) => { const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.dataset.href; };
-  };
 
   /* =====================================================================
      LIVE TRADE FEED (home page)
@@ -108,29 +23,25 @@
         <img class="fa" src="${F.avatarOf(p)}" alt="">
         <span class="ft"><span class="fn">${F.displayName(p)}</span><span class="fd"><span class="${buy ? "up" : "down"}">${buy ? "bought" : "sold"}</span> <b class="mono">${(+t.sol).toFixed(2)} SOL</b> of</span></span>
         <span class="fc">${img ? `<img src="${F.img(img, t.mint)}" alt="">` : ""}<b>$${F.esc(t.symbol || "coin")}</b></span>
-        ${t.paper ? '<span class="pp-tag">paper</span>' : ""}<span class="muted fdt">${F.ago(Date.parse(t.created_at))}</span></a>`;
+<span class="muted fdt">${F.ago(Date.parse(t.created_at))}</span></a>`;
     };
-    const draw = (freshId) => { row.innerHTML = items.length ? items.slice(0, 8).map((t) => item(t, t.key === freshId)).join("") : `<div class="feed-empty">No trades yet. Buy a coin or try paper trading to show up here.</div>`; };
-    const norm = (t, paper) => ({ key: (paper ? "p" : "r") + t.id, id: t.id, paper, mint: t.mint, symbol: t.symbol, image: t.image, side: t.side, sol: paper ? +t.sol : +t.sol_amount, created_at: t.created_at, user: t.user });
+    const draw = (freshId) => { row.innerHTML = items.length ? items.slice(0, 8).map((t) => item(t, t.key === freshId)).join("") : `<div class="feed-empty">No trades yet. Buy a coin on FLOW to show up here.</div>`; };
+    const norm = (t) => ({ key: "r" + t.id, id: t.id, mint: t.mint, symbol: t.symbol, side: t.side, sol: +t.sol_amount, created_at: t.created_at, user: t.user });
     const fillImages = async () => { const need = items.filter((t) => !t.image && !imgs.has(t.mint)).map((t) => t.mint); if (!need.length || !F.coinsByMint) return; const m = await F.coinsByMint(need); m.forEach((v, k) => imgs.set(k, v)); draw(); };
     (async () => {
-      const [r1, r2] = await Promise.all([
-        F.sb.from("trades").select(`id,mint,symbol,side,sol_amount,created_at,${PROF}`).eq("verified", true).order("created_at", { ascending: false }).limit(10),
-        F.sb.from("paper_trades").select(`id,mint,symbol,image,side,sol,created_at,${PROF}`).order("created_at", { ascending: false }).limit(10),
-      ]);
-      items = [...(r1.data || []).map((t) => norm(t, false)), ...(r2.data || []).map((t) => norm(t, true))].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 12);
+      const r1 = await F.sb.from("trades").select(`id,mint,symbol,side,sol_amount,created_at,${PROF}`).eq("verified", true).order("created_at", { ascending: false }).limit(12);
+      items = (r1.data || []).map((t) => norm(t));
       draw(); fillImages();
     })();
-    const add = async (t, paper) => {
-      if (paper ? false : !t.verified) return;
+    const add = async (t) => {
+      if (!t.verified) return;
       const { data: u } = await F.sb.from("profiles").select("id,wallet,name,avatar_url").eq("id", t.user_id).maybeSingle();
-      const n = norm({ ...t, user: u || {} }, paper);
+      const n = norm({ ...t, user: u || {} });
       if (items.some((x) => x.key === n.key)) return;
       items.unshift(n); items = items.slice(0, 12); draw(n.key); fillImages();
     };
     F.sb.channel("flow-feed")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "trades" }, (pl) => add(pl.new, false))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "paper_trades" }, (pl) => add(pl.new, true))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "trades" }, (pl) => add(pl.new))
       .subscribe();
     setInterval(() => draw(), 30000);
   };

@@ -7,7 +7,6 @@
     { id: "week", label: F.ic("trophy") + "This week" },
     { id: "season", label: F.ic("season") + "Season" },
     { id: "pnl", label: "FLOW traders" },
-    { id: "paper", label: F.ic("sparkle") + "Paper traders" },
     { id: "mcap", label: "Top market cap" },
     { id: "gainers", label: "Top gainers 24h" },
     { id: "volume", label: "Most traded" },
@@ -46,7 +45,6 @@
     if (S.tab === "week") return renderWeek();
     if (S.tab === "season") return renderSeasonTab();
     if (S.tab === "pnl") return renderPnl();
-    if (S.tab === "paper") { pod.innerHTML = ""; return F.renderPaperBoard(body, (t) => (F.$("#sub").textContent = t)); }
     F.$("#sub").textContent = "Live Solana meme coins tracked by FLOW";
     if (S.err) { pod.innerHTML = ""; body.innerHTML = `<div class="empty-state"><b>Couldn't load</b>${F.esc(S.err)}</div>`; return; }
     if (!S.coins) { pod.innerHTML = ""; body.innerHTML = `<div class="skeleton" style="height:400px"></div>`; return; }

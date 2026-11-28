@@ -42,7 +42,6 @@
       <div class="panel room" id="room"></div>
       <div class="panel" id="curve" style="display:none"></div>
       <div class="panel" id="pos"></div>
-      <div class="panel paper" id="paper"></div>
       <div class="panel" id="safety"></div>
     </div>
   </div>`;
@@ -57,7 +56,6 @@
         // keep description from previous load (profiles endpoint)
         if (S.coin?.description && !c.description) c.description = S.coin.description;
         S.coin = c;
-        if (!S.paperOn && F.mountPaper) { S.paperOn = F.mountPaper(F.$("#paper"), () => S.coin); }
       }
     } catch (e) { if (!S.coin) console.warn(e); }
     if (!S.coin) {
