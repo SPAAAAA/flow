@@ -1790,3 +1790,14 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .cos-up span:first-child{display:flex;align-items:center;gap:8px}
 .cos-up svg{width:16px;height:16px;color:var(--gold,#f5b23c);flex:none}
 .cos-up b{margin-right:2px}
+/* past seasons: room for name + badges */
+.hof{grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.hof-week{padding:16px 18px}
+.hof-date{margin-bottom:10px}
+.hof-item{gap:10px;padding:8px 0;align-items:center}
+.hof-item + .hof-item{border-top:1px solid var(--line)}
+.hof-item .wk-who{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.hof-item .wk-who .n{flex:none;max-width:none;overflow:visible;white-space:nowrap;font-weight:600}
+.hof-item .wk-who img{width:34px;height:34px;flex:none}
+.hof-item .plan-badge,.hof-item .founder,.hof-item .admin-badge{margin-left:0}
+.hof-item > .rk{flex:none;align-self:center;white-space:nowrap}
