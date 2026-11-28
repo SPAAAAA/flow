@@ -1658,17 +1658,7 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .sup-convo .sup-list{max-height:420px}
 @media (max-width:860px){.sup-admin{grid-template-columns:1fr}.sup-rev{flex-direction:column;align-items:stretch}}
 
-/* ===== paper trading · live feed · clips ===== */
-.pp-tag{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid rgba(245,178,60,.4);border-radius:3px;color:var(--warn);font:600 10px/1.5 'IBM Plex Mono',monospace;vertical-align:2px}
-.panel.paper h3 .fi{color:var(--warn)}
-.pp-bs{margin:10px 0}
-.pp-sell{grid-template-columns:repeat(3,1fr);margin-bottom:4px}
-.pp-sell button{padding:10px 0;font-weight:600}
-.pp-pos{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.pp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}
-.pp-foot a{color:var(--text-2)}
-.pp-foot a:hover{color:var(--text)}
-.pp-foot .linkish{font-size:12px;color:var(--muted);font-weight:500}
+/* ===== live feed · clips ===== */
 .pp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .pp-btns .btn{width:100%}
 
@@ -1687,7 +1677,6 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .feed-it .fc{display:flex;align-items:center;gap:5px}
 .feed-it .fc img{width:20px;height:20px;border-radius:4px;object-fit:cover}
 .feed-it .fdt{font-size:11px}
-.feed-it .pp-tag{margin-left:0}
 .feed-it.fresh{animation:feedIn 1.6s ease-out}
 @keyframes feedIn{0%{background:rgba(77,141,255,.22)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.feed-it.fresh{animation:none}}
