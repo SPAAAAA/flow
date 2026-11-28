@@ -101,6 +101,7 @@
     starFill: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>',
     user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     info: I('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+    upgrade: I('<path d="M12 3.5c.5 3.6 1.9 5.5 5.6 6-3.7.5-5.1 2.4-5.6 6-.5-3.6-1.9-5.5-5.6-6 3.7-.5 5.1-2.4 5.6-6z"/><path d="M18.5 15.5c.25 1.4.85 2 2.2 2.2-1.35.2-1.95.8-2.2 2.2-.25-1.4-.85-2-2.2-2.2 1.35-.2 1.95-.8 2.2-2.2z"/>'),
     search: I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
     menu: I('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     copy: I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
@@ -518,6 +519,7 @@
     { href: "post.html", label: "Post", icon: "edit", key: "post" },
     { href: "messages.html", label: "Messages", icon: "chat", key: "messages" },
     { href: "profile.html", label: "Profile", icon: "user", key: "profile", group: "You" },
+    { href: "upgrade.html", label: "Upgrade", icon: "upgrade", key: "upgrade" },
     { href: "about.html", label: "How it works", icon: "info", key: "about" },
   ];
   const TABBAR = [
