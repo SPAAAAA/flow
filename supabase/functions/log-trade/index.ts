@@ -11,6 +11,24 @@ const cors = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const B58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
+// Jupiter + the Solana exchanges FLOW coins trade on
+const SWAP_PROGRAMS = new Set([
+  "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", // Jupiter v6
+  "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB", // Jupiter v4
+  "j1o2qRpjcyUwEvwtcfhEQefh773ZgjxcVRry7LDqg5X", // Jupiter limit/ultra
+  "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", // pump.fun
+  "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", // PumpSwap
+  "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8", // Raydium AMM v4
+  "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C", // Raydium CPMM
+  "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK", // Raydium CLMM
+  "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj", // Raydium LaunchLab
+  "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9t5bgsZcF", // Meteora DLMM
+  "Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB", // Meteora pools
+  "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG", // Meteora DAMM v2
+  "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN", // Meteora bonding curve
+  "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc", // Orca
+  "MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG", // Moonshot
+]);
 function serviceKey(): string {
   const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (k) return k;
@@ -81,6 +99,12 @@ Deno.serve(async (req) => {
       return json({ ok: true, tip });
     }
 
+    // A trade must go through a real exchange (Jupiter or a Solana DEX). Plain token transfers
+    // (e.g. tokens sent from a second wallet) are not trades and would fake a free "buy".
+    const allIx: any[] = [...(tx.transaction.message.instructions || []), ...((tx.meta.innerInstructions || []).flatMap((x: any) => x.instructions || []))];
+    const programs = new Set(allIx.map((ix) => ix.programId).filter(Boolean));
+    if (![...programs].some((p) => SWAP_PROGRAMS.has(p as string))) return json({ error: "not a swap on a known exchange" }, 400);
+
     const mine = (arr: any[] | undefined) => (arr || []).filter((b) => b.mint === mint && b.owner === prof.wallet);
     const sum = (arr: any[]) => arr.reduce((s, b) => s + Number(b.uiTokenAmount?.uiAmountString || 0), 0);
     const preT = mine(tx.meta.preTokenBalances), postT = mine(tx.meta.postTokenBalances);
@@ -96,9 +120,10 @@ Deno.serve(async (req) => {
     // a buy may create the token account (≈0.00204 SOL rent, refundable) — that isn't a cost of the coin
     if (side === "buy" && !preT.length && postT.length) dSol += 0.00203928;
     const sol = Math.max(0, side === "buy" ? -dSol : dSol);
+    if (sol < 0.0005) return json({ error: "no SOL moved in this swap" }, 400);
 
     const row = {
-      user_id: prof.id, mint, symbol: typeof symbol === "string" ? symbol.slice(0, 20) || null : null, side,
+      user_id: prof.id, mint, symbol: typeof symbol === "string" ? symbol.replace(/[^A-Za-z0-9$._ -]/g, "").slice(0, 20) || null : null, side,
       sol_amount: Number(sol.toFixed(6)), tokens: Math.abs(dTok), signature, verified: true,
       created_at: tx.blockTime ? new Date(tx.blockTime * 1000).toISOString() : new Date().toISOString(),
     };
