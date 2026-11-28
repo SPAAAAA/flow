@@ -320,7 +320,7 @@
   const b58 = (u8) => { let n = 0n; for (const x of u8) n = n * 256n + BigInt(x); let o = ""; while (n > 0n) { o = B58[Number(n % 58n)] + o; n /= 58n; } for (const x of u8) { if (x) break; o = "1" + o; } return o; };
   const b64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
   const rpcCall = async (method, params) => { const r = await fetch(F.cfg.rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result; };
-  const feed = { ws: null, ok: false, kind: null, subs: {}, bal: {}, lastSol: null, tries: 0, timer: null, solUsd: 0 };
+  const feed = { ws: null, ok: false, kind: null, cur: {}, base: null, qMint: null, tries: 0, timer: null, solUsd: 0 };
   async function refreshSolUsd() { try { const v = await F.solUsd(); if (v > 0) feed.solUsd = v; } catch {} }
   async function startFeed() {
     const c = S.coin; if (!c?.pair || feed.ws || feed.starting || feed.unsupported || !window.WebSocket) return;
@@ -334,7 +334,11 @@
       const a = await rpcCall("getAccountInfo", [c.pair, { encoding: "base64" }]);
       const owner = a?.value?.owner, d = a?.value ? b64(a.value.data[0]) : null;
       const key = (o) => b58(d.slice(o, o + 32));
-      if (owner === PROG.pumpCurve) plan = { kind: "curve", accounts: [c.pair] };
+      if (owner === PROG.pumpCurve) {
+        const sup = await rpcCall("getTokenSupply", [mint]);
+        feed.dec = sup?.value?.decimals;
+        if (feed.dec != null) plan = { kind: "curve", accounts: [c.pair] };
+      }
       else if (owner === PROG.pumpSwap) plan = { kind: "vaults", accounts: [key(139), key(171)] };
       else if (owner === PROG.rayV4) plan = { kind: "vaults", accounts: [key(336), key(368)] };
       else if (owner === PROG.rayCpmm) plan = { kind: "vaults", accounts: [key(72), key(104)] };
@@ -346,9 +350,10 @@
     try { ws = new WebSocket(url); } catch { return; }
     feed.ws = ws;
     ws.onopen = () => {
-      feed.tries = 0;
+      feed.tries = 0; feed.cur = {}; feed.base = null; feed.lastQ = null;
       plan.accounts.forEach((acc, i) => ws.send(JSON.stringify({ jsonrpc: "2.0", id: i + 1, method: "accountSubscribe", params: [acc, { encoding: plan.kind === "curve" ? "base64" : "jsonParsed", commitment: "processed" }] })));
       // seed vault balances so the first swap already gives a price
+      if (plan.kind === "curve") rpcCall("getAccountInfo", [plan.accounts[0], { encoding: "base64" }]).then((r) => r?.value && curve(b64(r.value.data[0]), r.value.lamports)).catch(() => {});
       if (plan.kind === "vaults") rpcCall("getMultipleAccounts", [plan.accounts, { encoding: "jsonParsed" }]).then((r) => (r?.value || []).forEach((v) => v && vault(v.data.parsed.info))).catch(() => {});
     };
     ws.onmessage = (e) => {
@@ -356,7 +361,7 @@
       if (m.method !== "accountNotification") return;
       feed.ok = true; feed.at = Date.now();
       const val = m.params?.result?.value; if (!val) return;
-      if (feed.kind === "curve") curve(b64(val.data[0])); else { vault(val.data.parsed.info); clearTimeout(feed.t); feed.t = setTimeout(priceFromVaults, 40); }
+      if (feed.kind === "curve") curve(b64(val.data[0]), val.lamports); else { vault(val.data.parsed.info); clearTimeout(feed.t); feed.t = setTimeout(priceFromVaults, 40); }
     };
     ws.onclose = () => {
       feed.ws = null; feed.ok = false;
@@ -366,26 +371,37 @@
     };
     ws.onerror = () => { try { ws.close(); } catch {} };
   }
-  function vault(info) { if (info?.mint) feed.bal[info.mint] = +info.tokenAmount.uiAmountString; }
-  function priceFromVaults() {
-    const mints = Object.keys(feed.bal); if (mints.length < 2) return;
-    const tokAmt = feed.bal[mint]; const qMint = mints.find((x) => x !== mint); const qAmt = feed.bal[qMint];
-    if (!(tokAmt > 0) || !(qAmt > 0)) return;
-    let usdPer;
-    if (qMint === WSOL) usdPer = feed.solUsd; else if (USDC.includes(qMint)) usdPer = 1; else return;
-    if (!usdPer) return;
-    const p = (qAmt / tokAmt) * usdPer;
-    let v = 0;
-    if (feed.lastQ != null) v = Math.abs(qAmt - feed.lastQ) * usdPer;
-    feed.lastQ = qAmt;
-    onTick(p, v);
+  // Price = SOL moved / tokens moved in each swap (the real execution price, like DEX Screener shows).
+  // Reading the plain vault ratio is wrong for some pools (fees and other balances sit in the vaults).
+  function vault(info) {
+    if (!info?.mint) return;
+    const amt = +info.tokenAmount.uiAmountString;
+    if (info.mint === mint) feed.cur.T = amt; else { feed.cur.Q = amt; feed.qMint = info.mint; }
+    if (!feed.base && feed.cur.T != null && feed.cur.Q != null) feed.base = { ...feed.cur };
   }
-  function curve(d) {
+  function priceFromVaults() {
+    const cur = feed.cur, base = feed.base;
+    if (cur.T == null || cur.Q == null || !base) return;
+    const dT = cur.T - base.T, dQ = cur.Q - base.Q;
+    feed.base = { ...cur };
+    if (!dT || !dQ || Math.sign(dT) === Math.sign(dQ)) return; // not a swap (fees, liquidity changes)
+    const usdPer = feed.qMint === WSOL ? feed.solUsd : USDC.includes(feed.qMint) ? 1 : 0;
+    if (!usdPer) return;
+    const p = (Math.abs(dQ) / Math.abs(dT)) * usdPer;
+    // ignore odd prints (several opposite swaps in one block can net out to nonsense)
+    const ref = S.live?.p || S.coin?.priceUsd;
+    if (ref && (p > ref * 1.4 || p < ref / 1.4) && (feed.odd = (feed.odd || 0) + 1) < 3) return;
+    feed.odd = 0;
+    onTick(p, Math.abs(dQ) * usdPer);
+  }
+  // bonding curve: spot price = virtual SOL / virtual tokens (token decimals read from the mint)
+  function curve(d, lamports) {
+    if (!d || d.length < 49 || d[48] || !feed.dec || !feed.solUsd) return; // finished curve: trades on its new pool
     const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
-    const vTok = Number(dv.getBigUint64(8, true)) / 1e6, vSol = Number(dv.getBigUint64(16, true)) / 1e9;
-    if (!(vTok > 0) || !feed.solUsd) return;
-    const v = feed.lastQ != null ? Math.abs(vSol - feed.lastQ) * feed.solUsd : 0;
-    feed.lastQ = vSol;
+    const vTok = Number(dv.getBigUint64(8, true)) / 10 ** feed.dec, vSol = Number(dv.getBigUint64(16, true)) / 1e9;
+    if (!(vTok > 0)) return;
+    const sol = lamports / 1e9, v = feed.lastQ != null ? Math.abs(sol - feed.lastQ) * feed.solUsd : 0;
+    feed.lastQ = sol;
     onTick((vSol / vTok) * feed.solUsd, v);
   }
   setInterval(refreshSolUsd, 30000);
