@@ -224,23 +224,28 @@
     }
     return [...best.values()].map((p) => F.pairToCoin(p, meta[p.baseToken.address]));
   };
+  // Coin data comes from token creators (anyone). Strip anything that could become HTML/script and
+  // only allow http(s) links, so a coin named "<img onerror=…>" is shown as plain text and can't run code.
+  F.cleanText = (v, max = 64) => String(v ?? "").replace(/[<>"'`&\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  F.safeUrl = (u) => { try { const x = new URL(String(u || "")); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
   F.pairToCoin = (p, m = {}) => {
     const mcap = p.marketCap || p.fdv || null;
     const onCurve = p.dexId === "pumpfun";
+    const links = (arr) => (Array.isArray(arr) ? arr : []).map((x) => ({ ...x, url: F.safeUrl(x?.url), label: F.cleanText(x?.label, 30), type: F.cleanText(x?.type, 20) })).filter((x) => x.url).slice(0, 8);
     return {
-      mint: p.baseToken.address,
-      name: p.baseToken.name,
-      symbol: p.baseToken.symbol,
-      image: p.info?.imageUrl || m.icon || null,
-      header: p.info?.header || m.header || null,
-      description: m.description || null,
+      mint: F.cleanText(p.baseToken.address, 44),
+      name: F.cleanText(p.baseToken.name, 64) || "Unknown token",
+      symbol: F.cleanText(p.baseToken.symbol, 20) || "???",
+      image: F.safeUrl(p.info?.imageUrl || m.icon),
+      header: F.safeUrl(p.info?.header || m.header),
+      description: m.description ? F.cleanText(m.description, 600) : null,
       priceUsd: Number(p.priceUsd) || null,
       priceNative: Number(p.priceNative) || null,
       mcap, fdv: p.fdv, liq: p.liquidity?.usd || null,
       vol: p.volume || {}, chg: p.priceChange || {}, txns: p.txns || {},
       createdAt: p.pairCreatedAt || null,
       dexId: p.dexId, pair: p.pairAddress, quote: p.quoteToken,
-      websites: p.info?.websites || [], socials: p.info?.socials || [],
+      websites: links(p.info?.websites), socials: links(p.info?.socials),
       boosts: p.boosts?.active || m.boost || 0,
       dsUrl: p.url, onCurve,
       progress: onCurve && mcap ? Math.min(100, (mcap / CFG.graduationMcapUsd) * 100) : null,

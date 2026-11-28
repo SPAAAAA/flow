@@ -65,7 +65,7 @@
   }
 
   async function openConv(otherId) {
-    if (!otherId) return;
+    if (!otherId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(otherId))) return; // member ids only
     S.open = otherId; F.dm.openWith = otherId;
     history.replaceState(null, "", "messages.html?to=" + otherId);
     await loadProfiles([otherId]);

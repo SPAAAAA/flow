@@ -69,7 +69,7 @@
       // unknown to DexScreener (e.g. just launched) — fall back to Jupiter token info
       const t = S.info || (await F.jup.tokenInfo(mint));
       S.info = t;
-      S.coin = { mint, name: t?.name || "Unknown token", symbol: t?.symbol || "???", image: t?.icon, priceUsd: t?.usdPrice, mcap: t?.mcap, liq: t?.liquidity, vol: {}, chg: {}, txns: {}, websites: [], socials: [], pair: null, dexId: t?.launchpad || "", onCurve: false, isPump: /pump$/.test(mint) };
+      S.coin = { mint, name: F.cleanText(t?.name, 64) || "Unknown token", symbol: F.cleanText(t?.symbol, 20) || "???", image: F.safeUrl(t?.icon), priceUsd: t?.usdPrice, mcap: t?.mcap, liq: t?.liquidity, vol: {}, chg: {}, txns: {}, websites: [], socials: [], pair: null, dexId: t?.launchpad || "", onCurve: false, isPump: /pump$/.test(mint) };
     }
     document.title = `${S.coin.name} ($${S.coin.symbol}) — ${CFG.siteName}`;
     renderHead(); renderStats(); renderCurve(); renderTradeStatic(); renderRisk();
