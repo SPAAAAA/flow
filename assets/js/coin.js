@@ -42,6 +42,7 @@
       <div class="panel room" id="room"></div>
       <div class="panel" id="curve" style="display:none"></div>
       <div class="panel" id="pos"></div>
+      <div class="panel paper" id="paper"></div>
       <div class="panel" id="safety"></div>
     </div>
   </div>`;
@@ -56,6 +57,7 @@
         // keep description from previous load (profiles endpoint)
         if (S.coin?.description && !c.description) c.description = S.coin.description;
         S.coin = c;
+        if (!S.paperOn && F.mountPaper) { S.paperOn = F.mountPaper(F.$("#paper"), () => S.coin); }
       }
     } catch (e) { if (!S.coin) console.warn(e); }
     if (!S.coin) {
@@ -500,7 +502,11 @@
     const r = posPnl, up = r.total >= 0;
     b.innerHTML = `<div class="trade-row"><span>Bought / sold on ${F.esc(CFG.siteName)}</span><b>${r.bs.toFixed(3)} / ${r.ss.toFixed(3)} SOL</b></div>
       <div class="trade-row"><span>Profit / loss</span><b class="${up ? "up" : "down"}">${F.fmtSol(r.total)} <span style="font-weight:500">(${F.fmtPct(r.pct)})</span></b></div>
-      <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px" id="pnlshare">${F.icons.share}Share my ${up ? "win" : "trade"}</button>`;
+      <div class="pp-btns"><button class="btn btn-ghost btn-sm" id="pnlshare">${F.icons.share}Share card</button><button class="btn btn-ghost btn-sm" id="pnlclip">${F.ic("rocket")}Make clip</button></div>`;
+    F.$("#pnlclip").onclick = async () => {
+      const { data: tt } = await F.sb.from("trades").select("created_at").eq("user_id", F.auth.profile.id).eq("mint", mint).eq("verified", true).order("created_at").limit(500);
+      const ts = (tt || []).map((x) => Date.parse(x.created_at));
+      F.makeClip({ coin: S.coin, from: ts.length ? ts[0] : Date.now() - 864e5, to: ts.length && !(S.bal?.amount > 0) ? ts[ts.length - 1] : Date.now(), pct: r.pct, profitSol: r.total, label: "MY TRADE", user: F.shareUser() }); };
     F.$("#pnlshare").onclick = () => F.openShare({
       tag: "MY TRADE", big: F.fmtPct(r.pct), up,
       line1: `${F.fmtSol(r.total)} on $${S.coin.symbol}`, line2: `Bought ${r.bs.toFixed(3)} SOL · ${r.ss ? `sold ${r.ss.toFixed(3)} SOL` : "still holding"}`,
