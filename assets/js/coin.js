@@ -27,7 +27,7 @@
       <div class="stats" id="stats">${Array(6).fill('<div class="skeleton" style="height:66px"></div>').join("")}</div>
       <div class="panel">
         <div class="chart-bar" id="tfbar">
-          <div class="tf-group">${["1s", "15s", "30s", "1m", "5m", "15m", "1h", "4h", "1D"].map((t) => `<button data-tf="${t}">${t}</button>`).join("")}</div>
+          <div class="tf-group">${["1m", "5m", "15m", "1h", "4h", "1D"].map((t) => `<button data-tf="${t}">${t}</button>`).join("")}</div>
           <span class="tf-sep"></span>
           <div class="tf-group" id="pmode"><button data-pm="price">Price</button><button data-pm="mcap">MCap</button></div>
           <span class="sp"></span>
@@ -201,8 +201,8 @@
   /* ---------------- chart ----------------
      1m+ candles come from GeckoTerminal. Second candles (1s/15s/30s) aren't in the free API,
      so we build them ourselves from the individual trades (each has its exact second) and poll live. */
-  let chart, candles, volume, chartPool = null, chartBox = null, legend = null, lastData = [], live = null;
-  const TF = { "1s": ["sec", 1], "15s": ["sec", 15], "30s": ["sec", 30], "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1h": ["hour", 1], "4h": ["hour", 4], "1D": ["day", 1] };
+  let chart, candles, volume, chartPool = null, chartBox = null, legend = null, lastData = [];
+  const TF = { "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1h": ["hour", 1], "4h": ["hour", 4], "1D": ["day", 1] };
   if (!TF[S.tf]) S.tf = "5m";
   S.pm = F.store.get("pm", "price"); S.sc = F.store.get("sc", "0");
   const supply = () => (S.coin?.mcap && S.coin?.priceUsd ? S.coin.mcap / S.coin.priceUsd : 0);
@@ -222,7 +222,7 @@
       timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false, rightOffset: 6,
         tickMarkFormatter: (t, type) => { const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString([], type === 0 ? { year: "numeric" } : { month: "short" }) : type === 2 ? d.toLocaleDateString([], { day: "numeric", month: "short" }) : d.toLocaleTimeString([], type === 4 ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false } : { hour: "2-digit", minute: "2-digit", hour12: false }); } },
       crosshair: { mode: 0 },
-      localization: { priceFormatter: (p) => priceFmt(p), timeFormatter: (t) => new Date(t * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: TF[S.tf][0] === "sec" ? "2-digit" : undefined, hour12: false }) },
+      localization: { priceFormatter: (p) => priceFmt(p), timeFormatter: (t) => new Date(t * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) },
     });
     candles = chart.addCandlestickSeries({
       upColor: "#2fd08a", downColor: "#f2546b", borderUpColor: "#2fd08a", borderDownColor: "#f2546b", wickUpColor: "#2fd08a", wickDownColor: "#f2546b",
@@ -248,38 +248,6 @@
   }
 
 
-  // second candles from raw trades
-  const tradeBook = new Map();
-  async function pullTrades() {
-    const list = await F.gecko.trades(S.coin.pair, 2500);
-    list.forEach((t) => { if (t.price > 0 && t.time) tradeBook.set(t.tx + ":" + t.time + ":" + t.kind, t); });
-    if (tradeBook.size > 6000) { const keep = [...tradeBook.entries()].sort((a, b) => b[1].time - a[1].time).slice(0, 5000); tradeBook.clear(); keep.forEach(([k, v]) => tradeBook.set(k, v)); }
-  }
-  function secCandles(sec) {
-    const ts = [...tradeBook.values()].sort((a, b) => a.time - b.time);
-    if (!ts.length) return [];
-    const map = new Map();
-    for (const t of ts) {
-      const k = Math.floor(t.time / 1000 / sec) * sec;
-      const c = map.get(k);
-      if (!c) map.set(k, { time: k, open: t.price, high: t.price, low: t.price, close: t.price, value: t.usd || 0 });
-      else { c.high = Math.max(c.high, t.price); c.low = Math.min(c.low, t.price); c.close = t.price; c.value += t.usd || 0; }
-    }
-    // fill quiet seconds with flat candles so time keeps moving like a real terminal
-    const keys = [...map.keys()].sort((a, b) => a - b), out = [];
-    const end = keys[keys.length - 1]; // the free feed lags ~30s, so stop at the last real trade
-    let start = keys[0];
-    if ((end - start) / sec > 1500) start = end - 1500 * sec;
-    let prev = null;
-    for (const k of keys) if (k < start) prev = map.get(k);
-    for (let t = start; t <= end; t += sec) {
-      const c = map.get(t);
-      if (c) { if (prev) c.open = prev.close, c.high = Math.max(c.high, c.open), c.low = Math.min(c.low, c.open); out.push(c); prev = c; }
-      else if (prev) out.push({ time: t, open: prev.close, high: prev.close, low: prev.close, close: prev.close, value: 0 });
-    }
-    return out;
-  }
-  function stopLive() { if (live) clearInterval(live), (live = null); }
   function paint(data, fit) {
     const m = mult();
     data = applyTicks(data);
@@ -289,38 +257,43 @@
     F.$("#chartmsg")?.remove();
     drawLegend();
     if (fit) {
-      const n = data.length, show = TF[S.tf][0] === "sec" ? 180 : 140;
+      const n = data.length, show = 140;
       if (n > show) chart.timeScale().setVisibleLogicalRange({ from: n - show, to: n + 4 }); else chart.timeScale().fitContent();
     }
   }
-  /* ---------- live price: Jupiter's price moves within seconds of each swap, so we poll it and
-     move the current candle ourselves instead of waiting ~1 min for the candle API to catch up ---------- */
-  const ticks = []; // { t: seconds, p: usd }
-  const resOf = () => { const [tf, a] = TF[S.tf]; return { sec: 1, minute: 60, hour: 3600, day: 86400 }[tf] * a; };
+  /* ---------- live price ----------
+     The candle API runs ~1 min behind, so the newest candles are built here from live ticks.
+     Ticks come straight from the coin's pool on Solana over a websocket (every block, ~0.4s);
+     if that can't be used (unknown pool type, connection blocked) we fall back to polling Jupiter. */
+  const ticks = []; // { t: seconds, p: usd, v: usd volume }
+  const resOf = () => { const [tf, a] = TF[S.tf]; return { minute: 60, hour: 3600, day: 86400 }[tf] * a; };
+  const newBar = (time, prevClose, p) => ({ time, open: prevClose, high: Math.max(prevClose, p), low: Math.min(prevClose, p), close: p, value: 0 });
   function applyTicks(data) {
     if (!ticks.length || !data.length) return data;
-    const res = resOf(), out = data.slice();
+    const res = resOf(), out = data.slice(), apiLast = data[data.length - 1].time;
     let last = { ...out[out.length - 1] }; out[out.length - 1] = last;
     for (const k of ticks) {
-      if (k.t < last.time) continue;
       const b = Math.floor(k.t / res) * res;
-      if (b === last.time) { last.high = Math.max(last.high, k.p); last.low = Math.min(last.low, k.p); last.close = k.p; continue; }
       if (b < last.time) continue;
-      let gap = (b - last.time) / res - 1;
-      if (gap > 600) gap = 0;
-      for (let i = 1; i <= gap; i++) out.push({ time: last.time + i * res, open: last.close, high: last.close, low: last.close, close: last.close, value: 0, live: 1 });
-      last = { time: b, open: last.close, high: Math.max(last.close, k.p), low: Math.min(last.close, k.p), close: k.p, value: 0, live: 1 };
-      out.push(last);
+      if (b > last.time) {
+        const gap = Math.min(600, (b - last.time) / res - 1);
+        for (let i = 1; i <= gap; i++) out.push(newBar(last.time + i * res, last.close, last.close));
+        last = newBar(b, last.close, k.p); out.push(last);
+      } else { last.high = Math.max(last.high, k.p); last.low = Math.min(last.low, k.p); last.close = k.p; }
+      if (b > apiLast) last.value += k.v || 0; // the API already counted volume for its own candles
     }
     return out;
   }
-  function onTick(p) {
+  function onTick(p, v = 0) {
+    if (!(p > 0)) return;
     const now = Date.now() / 1000;
-    ticks.push({ t: now, p });
-    while (ticks.length && ticks[0].t < now - 3600) ticks.shift();
+    ticks.push({ t: now, p, v });
+    while (ticks.length && ticks[0].t < now - 86400) ticks.shift();
+    if (ticks.length > 20000) ticks.splice(0, ticks.length - 20000);
     S.live = { p, at: Date.now() };
     const c = S.coin;
-    if (c) { if (c.priceUsd && c.mcap) c.mcap = (c.mcap / c.priceUsd) * p; c.priceUsd = p; renderStats(); }
+    if (c) { if (c.priceUsd && c.mcap) c.mcap = (c.mcap / c.priceUsd) * p; c.priceUsd = p; }
+    S.statsDirty = true;
     if (!chart || !lastData.length) return;
     const res = resOf(), m = mult(), b = Math.floor(now / res) * res;
     let last = lastData[lastData.length - 1];
@@ -328,21 +301,106 @@
     if (b === last.time) { last.high = Math.max(last.high, p); last.low = Math.min(last.low, p); last.close = p; }
     else {
       const gap = Math.min(600, (b - last.time) / res - 1);
-      for (let i = 1; i <= gap; i++) { const f = { time: last.time + i * res, open: last.close, high: last.close, low: last.close, close: last.close, value: 0, live: 1 }; lastData.push(f); candles.update({ time: f.time, open: f.open * m, high: f.high * m, low: f.low * m, close: f.close * m }); }
-      last = { time: b, open: last.close, high: Math.max(last.close, p), low: Math.min(last.close, p), close: p, value: 0, live: 1 };
-      lastData.push(last);
+      for (let i = 1; i <= gap; i++) { const f = newBar(last.time + i * res, last.close, last.close); lastData.push(f); candles.update({ time: f.time, open: f.open * m, high: f.high * m, low: f.low * m, close: f.close * m }); }
+      last = newBar(b, last.close, p); lastData.push(last);
     }
+    last.value += v;
     candles.update({ time: last.time, open: last.open * m, high: last.high * m, low: last.low * m, close: last.close * m });
+    volume.update({ time: last.time, value: last.value, color: last.close >= last.open ? "rgba(47,208,138,.32)" : "rgba(242,84,107,.32)" });
     if (!S.hover) drawLegend();
   }
+  // the stat boxes re-render at most 4x a second
+  setInterval(() => { if (S.statsDirty) { S.statsDirty = false; renderStats(); } }, 250);
+
+  // ----- on-chain feed -----
+  const PROG = { pumpCurve: "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", pumpSwap: "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", rayV4: "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8", rayCpmm: "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C" };
+  const WSOL = "So11111111111111111111111111111111111111112";
+  const USDC = ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"];
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const b58 = (u8) => { let n = 0n; for (const x of u8) n = n * 256n + BigInt(x); let o = ""; while (n > 0n) { o = B58[Number(n % 58n)] + o; n /= 58n; } for (const x of u8) { if (x) break; o = "1" + o; } return o; };
+  const b64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+  const rpcCall = async (method, params) => { const r = await fetch(F.cfg.rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result; };
+  const feed = { ws: null, ok: false, kind: null, subs: {}, bal: {}, lastSol: null, tries: 0, timer: null, solUsd: 0 };
+  async function refreshSolUsd() { try { const v = await F.solUsd(); if (v > 0) feed.solUsd = v; } catch {} }
+  async function startFeed() {
+    const c = S.coin; if (!c?.pair || feed.ws || feed.starting || feed.unsupported || !window.WebSocket) return;
+    feed.starting = true;
+    try { await openFeed(c); } finally { feed.starting = false; }
+  }
+  async function openFeed(c) {
+    await refreshSolUsd();
+    let plan;
+    try {
+      const a = await rpcCall("getAccountInfo", [c.pair, { encoding: "base64" }]);
+      const owner = a?.value?.owner, d = a?.value ? b64(a.value.data[0]) : null;
+      const key = (o) => b58(d.slice(o, o + 32));
+      if (owner === PROG.pumpCurve) plan = { kind: "curve", accounts: [c.pair] };
+      else if (owner === PROG.pumpSwap) plan = { kind: "vaults", accounts: [key(139), key(171)] };
+      else if (owner === PROG.rayV4) plan = { kind: "vaults", accounts: [key(336), key(368)] };
+      else if (owner === PROG.rayCpmm) plan = { kind: "vaults", accounts: [key(72), key(104)] };
+    } catch {}
+    if (!plan) { feed.unsupported = true; return; } // other pool types: Jupiter polling keeps working
+    feed.kind = plan.kind;
+    const url = F.cfg.rpcUrl.replace(/^http/, "ws");
+    let ws;
+    try { ws = new WebSocket(url); } catch { return; }
+    feed.ws = ws;
+    ws.onopen = () => {
+      feed.tries = 0;
+      plan.accounts.forEach((acc, i) => ws.send(JSON.stringify({ jsonrpc: "2.0", id: i + 1, method: "accountSubscribe", params: [acc, { encoding: plan.kind === "curve" ? "base64" : "jsonParsed", commitment: "processed" }] })));
+      // seed vault balances so the first swap already gives a price
+      if (plan.kind === "vaults") rpcCall("getMultipleAccounts", [plan.accounts, { encoding: "jsonParsed" }]).then((r) => (r?.value || []).forEach((v) => v && vault(v.data.parsed.info))).catch(() => {});
+    };
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.method !== "accountNotification") return;
+      feed.ok = true; feed.at = Date.now();
+      const val = m.params?.result?.value; if (!val) return;
+      if (feed.kind === "curve") curve(b64(val.data[0])); else { vault(val.data.parsed.info); clearTimeout(feed.t); feed.t = setTimeout(priceFromVaults, 40); }
+    };
+    ws.onclose = () => {
+      feed.ws = null; feed.ok = false;
+      if (document.hidden) return; // restarted when the tab is visible again
+      const wait = Math.min(30000, 1000 * 2 ** feed.tries++);
+      clearTimeout(feed.timer); feed.timer = setTimeout(startFeed, wait);
+    };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  }
+  function vault(info) { if (info?.mint) feed.bal[info.mint] = +info.tokenAmount.uiAmountString; }
+  function priceFromVaults() {
+    const mints = Object.keys(feed.bal); if (mints.length < 2) return;
+    const tokAmt = feed.bal[mint]; const qMint = mints.find((x) => x !== mint); const qAmt = feed.bal[qMint];
+    if (!(tokAmt > 0) || !(qAmt > 0)) return;
+    let usdPer;
+    if (qMint === WSOL) usdPer = feed.solUsd; else if (USDC.includes(qMint)) usdPer = 1; else return;
+    if (!usdPer) return;
+    const p = (qAmt / tokAmt) * usdPer;
+    let v = 0;
+    if (feed.lastQ != null) v = Math.abs(qAmt - feed.lastQ) * usdPer;
+    feed.lastQ = qAmt;
+    onTick(p, v);
+  }
+  function curve(d) {
+    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+    const vTok = Number(dv.getBigUint64(8, true)) / 1e6, vSol = Number(dv.getBigUint64(16, true)) / 1e9;
+    if (!(vTok > 0) || !feed.solUsd) return;
+    const v = feed.lastQ != null ? Math.abs(vSol - feed.lastQ) * feed.solUsd : 0;
+    feed.lastQ = vSol;
+    onTick((vSol / vTok) * feed.solUsd, v);
+  }
+  setInterval(refreshSolUsd, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !feed.ws) startFeed(); });
+
+  // fallback: Jupiter price (a second or two behind) while the on-chain feed isn't delivering
   let tickBusy = false, tickWait = 0;
   async function pollPrice() {
+    if (feed.ok && Date.now() - (feed.at || 0) < 20000) return;
     if (tickBusy || document.hidden || Date.now() < tickWait) return;
     tickBusy = true;
     try {
       const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mint}`, { cache: "no-store" });
       if (r.status === 429) tickWait = Date.now() + 10000;
-      else if (r.ok) { const j = await r.json(); const p = +j?.[mint]?.usdPrice; if (p > 0) onTick(p); }
+      else if (r.ok) { const j = await r.json(); onTick(+j?.[mint]?.usdPrice); }
     } catch {} finally { tickBusy = false; }
   }
   setInterval(pollPrice, 1500);
@@ -356,32 +414,18 @@
     if (!window.LightweightCharts) { F.$("#chart").innerHTML = `<div class="chart-msg">The chart couldn't load. <a href="https://dexscreener.com/solana/${F.esc(c.pair)}" target="_blank" rel="noopener">Open on DEX Screener</a></div>`; return; }
     initChart();
     const [tf, agg] = TF[S.tf];
-    chart.applyOptions({ timeScale: { secondsVisible: tf === "sec" } });
     try {
-      if (tf === "sec") {
-        await pullTrades();
-        const data = secCandles(agg);
-        if (!data.length) throw new Error("no trades");
-        paint(data, fit || chartPool !== c.pair);
-        chartPool = c.pair;
-        if (!live) live = setInterval(async () => {
-          if (document.hidden || TF[S.tf][0] !== "sec") return;
-          try { await pullTrades(); } catch {}
-          const d = secCandles(TF[S.tf][1]); if (d.length) paint(d, false);
-        }, 4000);
-      } else {
-        stopLive();
-        const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
-        if (!data.length) throw new Error("no candles");
-        paint(data, fit || chartPool !== c.pair);
-        chartPool = c.pair;
-      }
+      const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
+      if (!data.length) throw new Error("no candles");
+      paint(data, fit || chartPool !== c.pair);
+      chartPool = c.pair;
+      startFeed();
     } catch (e) {
       // usually the free chart API rate limit: keep what's on screen and retry shortly
       if (!lastData.length) {
         const m = F.$("#chartmsg") || F.h('<div class="chart-msg" id="chartmsg"></div>');
         if (!m.isConnected) F.$("#chart").appendChild(m);
-        m.textContent = tf === "sec" ? "Waiting for trades…" : "Loading chart…";
+        m.textContent = "Loading chart…";
       }
       clearTimeout(S.chartRetry); S.chartRetry = setTimeout(() => loadChart(!lastData.length), 4000);
     }
