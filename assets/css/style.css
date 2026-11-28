@@ -1779,3 +1779,13 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .nm-elite{background:linear-gradient(90deg,#f5b23c,#ff7a59 55%,#f5b23c);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
 .nm-plus{color:#8cb4ff}
 .upg-cur .plan-badge{margin-left:0}
+/* customize: plan-locked looks */
+.cos-tile{position:relative}
+.cos-tag{position:absolute;top:8px;right:8px;line-height:1}
+.cos-tag .plan-badge{margin:0}
+.cos-tile.locked{cursor:pointer}
+.cos-tile.locked:hover{border-color:rgba(77,141,255,.5)}
+.cos-up{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border:1px solid rgba(77,141,255,.4);border-radius:6px;background:rgba(77,141,255,.08);color:var(--text);font-size:13px}
+.cos-up span:first-child{display:flex;align-items:center;gap:8px}
+.cos-up svg{width:16px;height:16px;color:var(--gold,#f5b23c);flex:none}
+.cos-up b{margin-right:2px}
