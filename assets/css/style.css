@@ -1687,3 +1687,26 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .clip-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .clip-actions{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
 @media (max-height:760px){.clip-modal{max-width:300px}}
+
+/* ===== chart toolbar + legend (terminal style) ===== */
+.chart-bar{gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:0}
+.chart-bar .tf-group{display:flex;gap:2px}
+.chart-bar button{padding:5px 8px;border-radius:4px;font-size:12px}
+.chart-bar .tf-sep{width:1px;height:18px;background:var(--line);margin:0 6px}
+.chart-bar .tf-ic{display:grid;place-items:center;padding:5px 6px}
+#pmode button.active,#scale button.active{background:transparent;color:var(--accent-2)}
+.chart-box{height:460px}
+.ch-canvas{position:absolute;inset:0}
+.ch-legend{position:absolute;top:8px;left:10px;right:80px;z-index:3;display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12px/1.4 var(--mono);color:var(--muted);pointer-events:none}
+.ch-legend b{font-weight:500;margin-left:3px}
+.ch-legend .lg-t{color:var(--text);font-family:var(--sans,inherit);font-weight:600}
+.ch-legend .lg-v b{color:var(--text-2)}
+.panel:fullscreen{padding:14px;background:var(--bg);display:flex;flex-direction:column}
+.panel:fullscreen .chart-box{flex:1;height:auto}
+@media (max-width:760px){
+  .chart-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chart-bar::-webkit-scrollbar{display:none}
+  .chart-bar .sp{flex:0 0 8px}
+  .chart-box{height:360px}
+  .ch-legend{right:60px;font-size:11px;gap:2px 8px}
+}
