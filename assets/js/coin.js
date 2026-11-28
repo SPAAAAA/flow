@@ -265,7 +265,7 @@
     }
     // fill quiet seconds with flat candles so time keeps moving like a real terminal
     const keys = [...map.keys()].sort((a, b) => a - b), out = [];
-    const end = Math.floor(Date.now() / 1000 / sec) * sec;
+    const end = keys[keys.length - 1]; // the free feed lags ~30s, so stop at the last real trade
     let start = keys[0];
     if ((end - start) / sec > 1500) start = end - 1500 * sec;
     let prev = null;
