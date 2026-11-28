@@ -27,8 +27,14 @@
       <div class="stats" id="stats">${Array(6).fill('<div class="skeleton" style="height:66px"></div>').join("")}</div>
       <div class="panel">
         <div class="chart-bar" id="tfbar">
-          ${["1m", "5m", "15m", "1h", "4h", "1D"].map((t) => `<button data-tf="${t}">${t}</button>`).join("")}
-          <span class="sp"></span><span class="muted" style="font-size:12px" id="lastp"></span>
+          <div class="tf-group">${["1s", "15s", "30s", "1m", "5m", "15m", "1h", "4h", "1D"].map((t) => `<button data-tf="${t}">${t}</button>`).join("")}</div>
+          <span class="tf-sep"></span>
+          <div class="tf-group" id="pmode"><button data-pm="price">Price</button><button data-pm="mcap">MCap</button></div>
+          <span class="sp"></span>
+          <div class="tf-group" id="scale"><button data-sc="2" title="Percent scale">%</button><button data-sc="1" title="Log scale">log</button><button data-sc="0" title="Auto scale">auto</button></div>
+          <span class="tf-sep"></span>
+          <button class="tf-ic" id="ch-shot" title="Save chart image" aria-label="Save chart image"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <button class="tf-ic" id="ch-full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
         <div class="chart-box" id="chart"><div class="chart-msg" id="chartmsg">Loading chart…</div></div>
       </div>
@@ -191,59 +197,150 @@
     return true;
   }
 
-  /* ---------------- chart ---------------- */
-  let chart, candles, volume, chartPool = null;
-  const TF = { "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1h": ["hour", 1], "4h": ["hour", 4], "1D": ["day", 1] };
-  function priceFmt(p) { return p >= 1 ? p.toFixed(4) : F.tinyNum(p); }
+  /* ---------------- chart ----------------
+     1m+ candles come from GeckoTerminal. Second candles (1s/15s/30s) aren't in the free API,
+     so we build them ourselves from the individual trades (each has its exact second) and poll live. */
+  let chart, candles, volume, chartPool = null, chartBox = null, legend = null, lastData = [], live = null;
+  const TF = { "1s": ["sec", 1], "15s": ["sec", 15], "30s": ["sec", 30], "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1h": ["hour", 1], "4h": ["hour", 4], "1D": ["day", 1] };
+  if (!TF[S.tf]) S.tf = "5m";
+  S.pm = F.store.get("pm", "price"); S.sc = F.store.get("sc", "0");
+  const supply = () => (S.coin?.mcap && S.coin?.priceUsd ? S.coin.mcap / S.coin.priceUsd : 0);
+  const mult = () => (S.pm === "mcap" && supply() ? supply() : 1);
+  function priceFmt(p) { if (S.pm === "mcap") return F.usd(p, { k: 2 }); return p >= 1 ? p.toFixed(4) : F.tinyNum(p); }
+  const fmtVol = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? (v / 1e3).toFixed(2) + "K" : (+v).toFixed(2));
   function initChart() {
     if (chart || !window.LightweightCharts) return;
     const el = F.$("#chart");
-    chart = LightweightCharts.createChart(el, {
+    el.innerHTML = `<div class="ch-legend" id="chleg"></div><div class="ch-canvas" id="chcv"></div><div class="chart-msg" id="chartmsg">Loading chart…</div>`;
+    chartBox = F.$("#chcv", el); legend = F.$("#chleg", el);
+    chart = LightweightCharts.createChart(chartBox, {
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: "#687186", fontFamily: "IBM Plex Mono, monospace" },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
-      rightPriceScale: { borderColor: "#1b202b" },
-      timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#1b202b", mode: +S.sc },
+      timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false, rightOffset: 6 },
       crosshair: { mode: 0 },
-      localization: { priceFormatter: priceFmt },
+      localization: { priceFormatter: (p) => priceFmt(p) },
     });
     candles = chart.addCandlestickSeries({
-      upColor: "#1fd18e", downColor: "#ff4f6d", borderUpColor: "#1fd18e", borderDownColor: "#ff4f6d", wickUpColor: "#1fd18e", wickDownColor: "#ff4f6d",
-      priceFormat: { type: "custom", formatter: priceFmt, minMove: 1e-12 },
+      upColor: "#2fd08a", downColor: "#f2546b", borderUpColor: "#2fd08a", borderDownColor: "#f2546b", wickUpColor: "#2fd08a", wickDownColor: "#f2546b",
+      priceFormat: { type: "custom", formatter: (p) => priceFmt(p), minMove: 1e-12 },
     });
     volume = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" } });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    chart.subscribeCrosshairMove((p) => {
+      const d = p?.time != null ? p.seriesData.get(candles) : null;
+      const v = p?.time != null ? p.seriesData.get(volume) : null;
+      drawLegend(d, v?.value);
+    });
+  }
+  function drawLegend(d, vol) {
+    if (!legend) return;
+    if (!d) { const l = lastData[lastData.length - 1]; if (!l) { legend.innerHTML = ""; return; } const m = mult(); d = { open: l.open * m, high: l.high * m, low: l.low * m, close: l.close * m }; vol = l.value; }
+    const ch = d.close - d.open, pc = d.open ? (ch / d.open) * 100 : 0, cls = ch >= 0 ? "up" : "down";
+    const sym = F.esc(S.coin?.symbol || "");
+    legend.innerHTML = `<span class="lg-t">${sym} · ${S.tf} · ${S.pm === "mcap" ? "MCap" : "Price"}</span>
+      <span>O<b class="${cls}">${priceFmt(d.open)}</b></span><span>H<b class="${cls}">${priceFmt(d.high)}</b></span><span>L<b class="${cls}">${priceFmt(d.low)}</b></span><span>C<b class="${cls}">${priceFmt(d.close)}</b></span>
+      <span class="${cls}">${pc >= 0 ? "+" : ""}${pc.toFixed(2)}%</span><span class="lg-v">Vol <b>${vol != null ? "$" + fmtVol(vol) : "—"}</b></span>`;
   }
   function dexEmbed() {
     const c = S.coin;
     if (!c?.pair) return false;
+    stopLive();
     F.$("#chart").innerHTML = `<iframe src="https://dexscreener.com/solana/${c.pair}?embed=1&theme=dark&info=0&trades=0&chartLeftToolbar=0" style="width:100%;height:100%;border:0;border-radius:8px" loading="lazy" title="Chart"></iframe>`;
     chart = null; chartPool = "embed";
     return true;
   }
+
+  // second candles from raw trades
+  const tradeBook = new Map();
+  async function pullTrades() {
+    const list = await F.gecko.trades(S.coin.pair, 2500);
+    list.forEach((t) => { if (t.price > 0 && t.time) tradeBook.set(t.tx + ":" + t.time + ":" + t.kind, t); });
+    if (tradeBook.size > 6000) { const keep = [...tradeBook.entries()].sort((a, b) => b[1].time - a[1].time).slice(0, 5000); tradeBook.clear(); keep.forEach(([k, v]) => tradeBook.set(k, v)); }
+  }
+  function secCandles(sec) {
+    const ts = [...tradeBook.values()].sort((a, b) => a.time - b.time);
+    if (!ts.length) return [];
+    const map = new Map();
+    for (const t of ts) {
+      const k = Math.floor(t.time / 1000 / sec) * sec;
+      const c = map.get(k);
+      if (!c) map.set(k, { time: k, open: t.price, high: t.price, low: t.price, close: t.price, value: t.usd || 0 });
+      else { c.high = Math.max(c.high, t.price); c.low = Math.min(c.low, t.price); c.close = t.price; c.value += t.usd || 0; }
+    }
+    // fill quiet seconds with flat candles so time keeps moving like a real terminal
+    const keys = [...map.keys()].sort((a, b) => a - b), out = [];
+    const end = Math.floor(Date.now() / 1000 / sec) * sec;
+    let start = keys[0];
+    if ((end - start) / sec > 1500) start = end - 1500 * sec;
+    let prev = null;
+    for (const k of keys) if (k < start) prev = map.get(k);
+    for (let t = start; t <= end; t += sec) {
+      const c = map.get(t);
+      if (c) { if (prev) c.open = prev.close, c.high = Math.max(c.high, c.open), c.low = Math.min(c.low, c.open); out.push(c); prev = c; }
+      else if (prev) out.push({ time: t, open: prev.close, high: prev.close, low: prev.close, close: prev.close, value: 0 });
+    }
+    return out;
+  }
+  function stopLive() { if (live) clearInterval(live), (live = null); }
+  function paint(data, fit) {
+    const m = mult();
+    lastData = data;
+    candles.setData(data.map(({ time, open, high, low, close }) => ({ time, open: open * m, high: high * m, low: low * m, close: close * m })));
+    volume.setData(data.map((d) => ({ time: d.time, value: d.value, color: d.close >= d.open ? "rgba(47,208,138,.32)" : "rgba(242,84,107,.32)" })));
+    F.$("#chartmsg")?.remove();
+    drawLegend();
+    if (fit) {
+      const n = data.length, show = TF[S.tf][0] === "sec" ? 180 : 140;
+      if (n > show) chart.timeScale().setVisibleLogicalRange({ from: n - show, to: n + 4 }); else chart.timeScale().fitContent();
+    }
+  }
   async function loadChart(fit) {
     const c = S.coin;
     F.$$("#tfbar [data-tf]").forEach((b) => b.classList.toggle("active", b.dataset.tf === S.tf));
+    F.$$("#pmode [data-pm]").forEach((b) => b.classList.toggle("active", b.dataset.pm === S.pm));
+    F.$$("#scale [data-sc]").forEach((b) => b.classList.toggle("active", b.dataset.sc === S.sc));
     if (!c?.pair) { F.$("#chart").innerHTML = `<div class="chart-msg">No trading pool found yet.<br>You can still try to trade — Jupiter will find a route if one exists.</div>`; return; }
     if (chartPool === "embed") return;
     if (!window.LightweightCharts) { dexEmbed(); return; }
     initChart();
+    const [tf, agg] = TF[S.tf];
+    chart.applyOptions({ timeScale: { secondsVisible: tf === "sec" } });
     try {
-      const [tf, agg] = TF[S.tf];
-      const data = await F.gecko.ohlcv(c.pair, tf, agg);
-      if (!data.length) throw new Error("no candles");
-      candles.setData(data.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-      volume.setData(data.map((d) => ({ time: d.time, value: d.value, color: d.close >= d.open ? "rgba(31,209,142,.3)" : "rgba(255,79,109,.3)" })));
-      F.$("#chartmsg")?.remove();
-      if (fit || chartPool !== c.pair) chart.timeScale().fitContent();
-      chartPool = c.pair;
+      if (tf === "sec") {
+        await pullTrades();
+        const data = secCandles(agg);
+        if (!data.length) throw new Error("no trades");
+        paint(data, fit || chartPool !== c.pair);
+        chartPool = c.pair;
+        if (!live) live = setInterval(async () => {
+          if (document.hidden || TF[S.tf][0] !== "sec") return;
+          try { await pullTrades(); } catch {}
+          const d = secCandles(TF[S.tf][1]); if (d.length) paint(d, false);
+        }, 3000);
+      } else {
+        stopLive();
+        const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
+        if (!data.length) throw new Error("no candles");
+        // keep the newest candle in step with the live price
+        const l = data[data.length - 1];
+        if (c.priceUsd && Date.now() / 1000 - l.time < { minute: 60, hour: 3600, day: 86400 }[tf] * agg) { l.close = c.priceUsd; l.high = Math.max(l.high, l.close); l.low = Math.min(l.low, l.close); }
+        paint(data, fit || chartPool !== c.pair);
+        chartPool = c.pair;
+      }
     } catch (e) {
+      if (tf === "sec" && chartPool && chartPool !== "embed") { F.toast("Not enough recent trades for second candles", "Showing 1 minute candles instead.", "warn"); S.tf = "1m"; return loadChart(true); }
       if (!chartPool) dexEmbed();
     }
   }
   F.$("#tfbar").onclick = (e) => {
-    const b = e.target.closest("[data-tf]"); if (!b) return;
-    S.tf = b.dataset.tf; F.store.set("tf", S.tf);
+    const t = e.target.closest("[data-tf],[data-pm],[data-sc],#ch-shot,#ch-full"); if (!t) return;
+    if (t.id === "ch-shot") { if (!chart) return; const cv = chart.takeScreenshot(); const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `flow-${(S.coin?.symbol || "chart").replace(/[^a-z0-9]/gi, "")}-${S.tf}.png`; a.click(); return; }
+    if (t.id === "ch-full") { const box = F.$("#chart").closest(".panel"); if (document.fullscreenElement) document.exitFullscreen(); else box.requestFullscreen?.(); return; }
+    if (t.dataset.pm) { S.pm = t.dataset.pm; F.store.set("pm", S.pm); if (S.pm === "mcap" && !supply()) { S.pm = "price"; F.toast("Market cap isn't known for this coin yet", "", "warn"); } if (lastData.length && chart) paint(lastData, false); loadChart(false); return; }
+    if (t.dataset.sc) { S.sc = t.dataset.sc; F.store.set("sc", S.sc); chart && chart.applyOptions({ rightPriceScale: { mode: +S.sc } }); loadChart(false); return; }
+    S.tf = t.dataset.tf; F.store.set("tf", S.tf);
     if (chartPool === "embed") { chartPool = null; F.$("#chart").innerHTML = '<div class="chart-msg" id="chartmsg">Loading chart…</div>'; }
     loadChart(true);
   };
