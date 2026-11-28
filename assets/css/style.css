@@ -1657,3 +1657,44 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .sup-convo .sup-quote{margin:10px 12px 0}
 .sup-convo .sup-list{max-height:420px}
 @media (max-width:860px){.sup-admin{grid-template-columns:1fr}.sup-rev{flex-direction:column;align-items:stretch}}
+
+/* ===== paper trading · live feed · clips ===== */
+.pp-tag{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid rgba(245,178,60,.4);border-radius:3px;color:var(--warn);font:600 10px/1.5 'IBM Plex Mono',monospace;vertical-align:2px}
+.panel.paper h3 .fi{color:var(--warn)}
+.pp-bs{margin:10px 0}
+.pp-sell{grid-template-columns:repeat(3,1fr);margin-bottom:4px}
+.pp-sell button{padding:10px 0;font-weight:600}
+.pp-pos{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.pp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}
+.pp-foot a{color:var(--text-2)}
+.pp-foot a:hover{color:var(--text)}
+.pp-foot .linkish{font-size:12px;color:var(--muted);font-weight:500}
+.pp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pp-btns .btn{width:100%}
+
+.feed{border:1px solid var(--line);border-radius:6px;background:var(--panel);margin:0 0 18px;overflow:hidden}
+.feed-h{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.feed-h .muted{font-size:12px;margin-left:4px}
+.feed-row{display:flex;overflow-x:auto;scrollbar-width:none}
+.feed-row::-webkit-scrollbar{display:none}
+.feed-empty{padding:14px;color:var(--muted);font-size:13px}
+.feed-it{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:10px 14px;border-right:1px solid var(--line);color:var(--text);font-size:12.5px;white-space:nowrap;transition:background .2s}
+.feed-it:hover{background:rgba(255,255,255,.025)}
+.feed-it .fa{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.feed-it .ft{display:flex;flex-direction:column;line-height:1.3}
+.feed-it .fn{font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.feed-it .fd{color:var(--text-2)}
+.feed-it .fc{display:flex;align-items:center;gap:5px}
+.feed-it .fc img{width:20px;height:20px;border-radius:4px;object-fit:cover}
+.feed-it .fdt{font-size:11px}
+.feed-it .pp-tag{margin-left:0}
+.feed-it.fresh{animation:feedIn 1.6s ease-out}
+@keyframes feedIn{0%{background:rgba(77,141,255,.22)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.feed-it.fresh{animation:none}}
+
+.clip-modal{max-width:400px;display:flex;flex-direction:column;gap:12px}
+.clip-stage{position:relative;aspect-ratio:9/16;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#0a0e17}
+.clip-stage canvas{width:100%;height:100%;display:block}
+.clip-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.clip-actions{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
+@media (max-height:760px){.clip-modal{max-width:300px}}
