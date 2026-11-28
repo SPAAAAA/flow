@@ -244,14 +244,7 @@
       <span>O<b class="${cls}">${priceFmt(d.open)}</b></span><span>H<b class="${cls}">${priceFmt(d.high)}</b></span><span>L<b class="${cls}">${priceFmt(d.low)}</b></span><span>C<b class="${cls}">${priceFmt(d.close)}</b></span>
       <span class="${cls}">${pc >= 0 ? "+" : ""}${pc.toFixed(2)}%</span><span class="lg-v">Vol <b>${vol != null ? "$" + fmtVol(vol) : "—"}</b></span>`;
   }
-  function dexEmbed() {
-    const c = S.coin;
-    if (!c?.pair) return false;
-    stopLive();
-    F.$("#chart").innerHTML = `<iframe src="https://dexscreener.com/solana/${c.pair}?embed=1&theme=dark&info=0&trades=0&chartLeftToolbar=0" style="width:100%;height:100%;border:0;border-radius:8px" loading="lazy" title="Chart"></iframe>`;
-    chart = null; chartPool = "embed";
-    return true;
-  }
+
 
   // second candles from raw trades
   const tradeBook = new Map();
@@ -303,8 +296,7 @@
     F.$$("#pmode [data-pm]").forEach((b) => b.classList.toggle("active", b.dataset.pm === S.pm));
     F.$$("#scale [data-sc]").forEach((b) => b.classList.toggle("active", b.dataset.sc === S.sc));
     if (!c?.pair) { F.$("#chart").innerHTML = `<div class="chart-msg">No trading pool found yet.<br>You can still try to trade — Jupiter will find a route if one exists.</div>`; return; }
-    if (chartPool === "embed") return;
-    if (!window.LightweightCharts) { dexEmbed(); return; }
+    if (!window.LightweightCharts) { F.$("#chart").innerHTML = `<div class="chart-msg">The chart couldn't load. <a href="https://dexscreener.com/solana/${F.esc(c.pair)}" target="_blank" rel="noopener">Open on DEX Screener</a></div>`; return; }
     initChart();
     const [tf, agg] = TF[S.tf];
     chart.applyOptions({ timeScale: { secondsVisible: tf === "sec" } });
@@ -319,7 +311,7 @@
           if (document.hidden || TF[S.tf][0] !== "sec") return;
           try { await pullTrades(); } catch {}
           const d = secCandles(TF[S.tf][1]); if (d.length) paint(d, false);
-        }, 3000);
+        }, 4000);
       } else {
         stopLive();
         const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
@@ -331,8 +323,13 @@
         chartPool = c.pair;
       }
     } catch (e) {
-      if (tf === "sec" && chartPool && chartPool !== "embed") { F.toast("Not enough recent trades for second candles", "Showing 1 minute candles instead.", "warn"); S.tf = "1m"; return loadChart(true); }
-      if (!chartPool) dexEmbed();
+      // usually the free chart API rate limit: keep what's on screen and retry shortly
+      if (!lastData.length) {
+        const m = F.$("#chartmsg") || F.h('<div class="chart-msg" id="chartmsg"></div>');
+        if (!m.isConnected) F.$("#chart").appendChild(m);
+        m.textContent = tf === "sec" ? "Waiting for trades…" : "Loading chart…";
+      }
+      clearTimeout(S.chartRetry); S.chartRetry = setTimeout(() => loadChart(!lastData.length), 4000);
     }
   }
   F.$("#tfbar").onclick = (e) => {
@@ -342,7 +339,6 @@
     if (t.dataset.pm) { S.pm = t.dataset.pm; F.store.set("pm", S.pm); if (S.pm === "mcap" && !supply()) { S.pm = "price"; F.toast("Market cap isn't known for this coin yet", "", "warn"); } if (lastData.length && chart) paint(lastData, false); loadChart(false); return; }
     if (t.dataset.sc) { S.sc = t.dataset.sc; F.store.set("sc", S.sc); chart && chart.applyOptions({ rightPriceScale: { mode: +S.sc } }); loadChart(false); return; }
     S.tf = t.dataset.tf; F.store.set("tf", S.tf);
-    if (chartPool === "embed") { chartPool = null; F.$("#chart").innerHTML = '<div class="chart-msg" id="chartmsg">Loading chart…</div>'; }
     loadChart(true);
   };
 
