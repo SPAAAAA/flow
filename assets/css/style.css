@@ -1770,3 +1770,12 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
   .upg-head h1{font-size:26px}
   .upg-price b{font-size:34px}
 }
+/* plan badges + names */
+.plan-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 6px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:4px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);font:700 10.5px/1.5 var(--mono);letter-spacing:.05em;vertical-align:middle;white-space:nowrap;flex:none}
+.plan-badge svg{width:11px;height:11px;flex:none}
+.plan-badge.sm{font-size:9.5px;padding:0 5px;gap:3px;margin-left:4px}
+.plan-badge.sm svg{width:9px;height:9px}
+.plan-badge.elite{box-shadow:0 0 12px -3px rgba(245,178,60,.7)}
+.nm-elite{background:linear-gradient(90deg,#f5b23c,#ff7a59 55%,#f5b23c);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
+.nm-plus{color:#8cb4ff}
+.upg-cur .plan-badge{margin-left:0}
