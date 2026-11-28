@@ -106,7 +106,7 @@
       const img = t.image || imgs.get(t.mint)?.image;
       return `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin.html?c=${F.esc(t.mint)}">
         <img class="fa" src="${F.avatarOf(p)}" alt="">
-        <span class="ft"><span class="fn">${F.displayName(p)}</span><span class="fd"><span class="${buy ? "up" : "down"}">${buy ? "bought" : "sold"}</span> <b class="mono">${solTxt(t.sol, 2)}</b> of</span></span>
+        <span class="ft"><span class="fn">${F.displayName(p)}</span><span class="fd"><span class="${buy ? "up" : "down"}">${buy ? "bought" : "sold"}</span> <b class="mono">${(+t.sol).toFixed(2)} SOL</b> of</span></span>
         <span class="fc">${img ? `<img src="${F.img(img, t.mint)}" alt="">` : ""}<b>$${F.esc(t.symbol || "coin")}</b></span>
         ${t.paper ? '<span class="pp-tag">paper</span>' : ""}<span class="muted fdt">${F.ago(Date.parse(t.created_at))}</span></a>`;
     };
@@ -223,7 +223,7 @@
       if (uimg) { g.save(); g.beginPath(); g.arc(78, fy, 30, 0, 7); g.clip(); g.drawImage(uimg, 48, fy - 30, 60, 60); g.restore(); }
       g.fillStyle = "#e4e9f1"; g.font = font(600, 28); g.fillText(o.user?.name ? String(o.user.name).slice(0, 22) : "A FLOW trader", uimg ? 124 : 48, fy + 10);
       g.fillStyle = "#4d8dff"; rr(48, 1170, W - 96, 64, 10); g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
-      g.fillStyle = "#8cb4ff"; g.font = font(600, 28); g.textAlign = "center"; g.fillText("Trade the trenches on FLOW · " + location.host + location.pathname.replace(/[^/]*$/, ""), W / 2, 1211); g.textAlign = "left";
+      g.fillStyle = "#8cb4ff"; g.font = font(600, 28); g.textAlign = "center"; g.fillText((location.host + location.pathname.replace(/[^/]*$/, "")).replace(/\/$/, ""), W / 2, 1211); g.textAlign = "left";
       return t;
     };
     let blob = null;
