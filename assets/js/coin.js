@@ -61,6 +61,7 @@
       if (c) {
         // keep description from previous load (profiles endpoint)
         if (S.coin?.description && !c.description) c.description = S.coin.description;
+        if (S.live && Date.now() - S.live.at < 15000 && c.priceUsd) { c.mcap = c.mcap ? (c.mcap / c.priceUsd) * S.live.p : c.mcap; c.priceUsd = S.live.p; }
         S.coin = c;
       }
     } catch (e) { if (!S.coin) console.warn(e); }
@@ -230,6 +231,7 @@
     volume = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     chart.subscribeCrosshairMove((p) => {
+      S.hover = p?.time != null;
       const d = p?.time != null ? p.seriesData.get(candles) : null;
       const v = p?.time != null ? p.seriesData.get(volume) : null;
       drawLegend(d, v?.value);
@@ -280,6 +282,7 @@
   function stopLive() { if (live) clearInterval(live), (live = null); }
   function paint(data, fit) {
     const m = mult();
+    data = applyTicks(data);
     lastData = data;
     candles.setData(data.map(({ time, open, high, low, close }) => ({ time, open: open * m, high: high * m, low: low * m, close: close * m })));
     volume.setData(data.map((d) => ({ time: d.time, value: d.value, color: d.close >= d.open ? "rgba(47,208,138,.32)" : "rgba(242,84,107,.32)" })));
@@ -290,6 +293,60 @@
       if (n > show) chart.timeScale().setVisibleLogicalRange({ from: n - show, to: n + 4 }); else chart.timeScale().fitContent();
     }
   }
+  /* ---------- live price: Jupiter's price moves within seconds of each swap, so we poll it and
+     move the current candle ourselves instead of waiting ~1 min for the candle API to catch up ---------- */
+  const ticks = []; // { t: seconds, p: usd }
+  const resOf = () => { const [tf, a] = TF[S.tf]; return { sec: 1, minute: 60, hour: 3600, day: 86400 }[tf] * a; };
+  function applyTicks(data) {
+    if (!ticks.length || !data.length) return data;
+    const res = resOf(), out = data.slice();
+    let last = { ...out[out.length - 1] }; out[out.length - 1] = last;
+    for (const k of ticks) {
+      if (k.t < last.time) continue;
+      const b = Math.floor(k.t / res) * res;
+      if (b === last.time) { last.high = Math.max(last.high, k.p); last.low = Math.min(last.low, k.p); last.close = k.p; continue; }
+      if (b < last.time) continue;
+      let gap = (b - last.time) / res - 1;
+      if (gap > 600) gap = 0;
+      for (let i = 1; i <= gap; i++) out.push({ time: last.time + i * res, open: last.close, high: last.close, low: last.close, close: last.close, value: 0, live: 1 });
+      last = { time: b, open: last.close, high: Math.max(last.close, k.p), low: Math.min(last.close, k.p), close: k.p, value: 0, live: 1 };
+      out.push(last);
+    }
+    return out;
+  }
+  function onTick(p) {
+    const now = Date.now() / 1000;
+    ticks.push({ t: now, p });
+    while (ticks.length && ticks[0].t < now - 3600) ticks.shift();
+    S.live = { p, at: Date.now() };
+    const c = S.coin;
+    if (c) { if (c.priceUsd && c.mcap) c.mcap = (c.mcap / c.priceUsd) * p; c.priceUsd = p; renderStats(); }
+    if (!chart || !lastData.length) return;
+    const res = resOf(), m = mult(), b = Math.floor(now / res) * res;
+    let last = lastData[lastData.length - 1];
+    if (b < last.time) return;
+    if (b === last.time) { last.high = Math.max(last.high, p); last.low = Math.min(last.low, p); last.close = p; }
+    else {
+      const gap = Math.min(600, (b - last.time) / res - 1);
+      for (let i = 1; i <= gap; i++) { const f = { time: last.time + i * res, open: last.close, high: last.close, low: last.close, close: last.close, value: 0, live: 1 }; lastData.push(f); candles.update({ time: f.time, open: f.open * m, high: f.high * m, low: f.low * m, close: f.close * m }); }
+      last = { time: b, open: last.close, high: Math.max(last.close, p), low: Math.min(last.close, p), close: p, value: 0, live: 1 };
+      lastData.push(last);
+    }
+    candles.update({ time: last.time, open: last.open * m, high: last.high * m, low: last.low * m, close: last.close * m });
+    if (!S.hover) drawLegend();
+  }
+  let tickBusy = false, tickWait = 0;
+  async function pollPrice() {
+    if (tickBusy || document.hidden || Date.now() < tickWait) return;
+    tickBusy = true;
+    try {
+      const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mint}`, { cache: "no-store" });
+      if (r.status === 429) tickWait = Date.now() + 10000;
+      else if (r.ok) { const j = await r.json(); const p = +j?.[mint]?.usdPrice; if (p > 0) onTick(p); }
+    } catch {} finally { tickBusy = false; }
+  }
+  setInterval(pollPrice, 1500);
+
   async function loadChart(fit) {
     const c = S.coin;
     F.$$("#tfbar [data-tf]").forEach((b) => b.classList.toggle("active", b.dataset.tf === S.tf));
@@ -316,9 +373,6 @@
         stopLive();
         const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
         if (!data.length) throw new Error("no candles");
-        // keep the newest candle in step with the live price
-        const l = data[data.length - 1];
-        if (c.priceUsd && Date.now() / 1000 - l.time < { minute: 60, hour: 3600, day: 86400 }[tf] * agg) { l.close = c.priceUsd; l.high = Math.max(l.high, l.close); l.low = Math.min(l.low, l.close); }
         paint(data, fit || chartPool !== c.pair);
         chartPool = c.pair;
       }
@@ -624,5 +678,6 @@
     if (F.coinThreadCount) F.coinThreadCount(mint).then((n) => { const e = F.$("#ccount"); if (e && n) e.textContent = n > 999 ? "999+" : n; });
   })();
   setInterval(() => { if (!document.hidden) { loadCoin(); } }, 12000);
-  setInterval(() => { if (!document.hidden) { loadChart(false); if (S.tab === "trades") loadTrades(); } }, 20000);
+  setInterval(() => { if (!document.hidden) loadChart(false); }, 10000);
+  setInterval(() => { if (!document.hidden && S.tab === "trades") loadTrades(); }, 20000);
 })();

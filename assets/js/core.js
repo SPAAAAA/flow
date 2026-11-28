@@ -258,7 +258,7 @@
   const GTH = { Accept: "application/json;version=20230302" };
   F.gecko = {
     async ohlcv(pool, tf, agg, limit = 300) {
-      const r = await F.getJSON(`${GT}/networks/solana/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd`, { ttl: 20000, headers: GTH });
+      const r = await F.getJSON(`${GT}/networks/solana/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd`, { ttl: 8000, headers: GTH });
       return (r.data?.attributes?.ohlcv_list || []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4], value: c[5] })).sort((a, b) => a.time - b.time);
     },
     async trades(pool, ttl = 12000) {
