@@ -218,15 +218,16 @@
       layout: { background: { color: "transparent" }, textColor: "#687186", fontFamily: "IBM Plex Mono, monospace" },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } },
       rightPriceScale: { borderColor: "#1b202b", mode: +S.sc },
-      timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      timeScale: { borderColor: "#1b202b", timeVisible: true, secondsVisible: false, rightOffset: 6,
+        tickMarkFormatter: (t, type) => { const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString([], type === 0 ? { year: "numeric" } : { month: "short" }) : type === 2 ? d.toLocaleDateString([], { day: "numeric", month: "short" }) : d.toLocaleTimeString([], type === 4 ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false } : { hour: "2-digit", minute: "2-digit", hour12: false }); } },
       crosshair: { mode: 0 },
-      localization: { priceFormatter: (p) => priceFmt(p) },
+      localization: { priceFormatter: (p) => priceFmt(p), timeFormatter: (t) => new Date(t * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: TF[S.tf][0] === "sec" ? "2-digit" : undefined, hour12: false }) },
     });
     candles = chart.addCandlestickSeries({
       upColor: "#2fd08a", downColor: "#f2546b", borderUpColor: "#2fd08a", borderDownColor: "#f2546b", wickUpColor: "#2fd08a", wickDownColor: "#f2546b",
       priceFormat: { type: "custom", formatter: (p) => priceFmt(p), minMove: 1e-12 },
     });
-    volume = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" } });
+    volume = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     chart.subscribeCrosshairMove((p) => {
       const d = p?.time != null ? p.seriesData.get(candles) : null;
