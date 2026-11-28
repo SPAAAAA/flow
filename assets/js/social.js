@@ -10,7 +10,15 @@
   /* ---------------- display helpers ---------------- */
   const cache = new Map(); // wallet -> profile|null
   F.handleOf = (p) => (p?.name ? p.name.replace(/ /g, "_") : null);
-  F.displayName = (p, wallet) => { const n = F.esc(p?.name || F.short(p?.wallet || wallet)); return F.isAdminW && F.isAdminW(p?.wallet || wallet) ? `<span class="nm-admin">${n}</span>` : n; };
+  F.displayName = (p, wallet) => {
+    const w = p?.wallet || wallet, n = F.esc(p?.name || F.short(w));
+    if (F.isAdminW && F.isAdminW(w)) return `<span class="nm-admin">${n}</span>`;
+    const pl = F.planOf && F.planOf(w);
+    if (pl?.plan === "elite") return `<span class="nm-elite">${n}</span>`;
+    if (pl?.plan === "plus") return `<span class="nm-plus">${n}</span>`;
+    return n;
+  };
+  setTimeout(() => { F.loadPlans && F.loadPlans().catch(() => {}); }, 1200);
   // keep the admin list fresh from the database (is_admin flag), cached for the next page load
   setTimeout(async () => { try { if (!F.sb) return; const { data } = await F.sb.from("profiles").select("wallet").eq("is_admin", true).limit(50); if (data && data.length) { const ws = data.map((r) => r.wallet).filter(Boolean); ws.forEach((w) => F.admins && F.admins.add(w)); localStorage.setItem("flow_admins", JSON.stringify(ws)); } } catch {} }, 1500);
   F.avatarOf = (p, wallet) => F.esc(p?.avatar_url || F.avatar(p?.wallet || wallet));

@@ -32,7 +32,7 @@
     root.innerHTML = `
       <div class="upg-head">
         <div><h1>Upgrade</h1><p class="muted">Badges, name colours and profile frames that show up everywhere on ${F.esc(F.cfg.siteName)}. Paid once in SOL from your wallet. No auto-renew, nothing to cancel.</p></div>
-        <div class="upg-cur"><span class="muted">Your plan</span><b class="mono">Free</b></div>
+        <div class="upg-cur"><span class="muted">Your plan</span>${(() => { const pl = me && F.planOf(me.wallet); return pl ? `${F.planBadge(me.wallet)}<span class="muted">until ${new Date(pl.until).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}</span>` : '<b class="mono">Free</b>'; })()}</div>
       </div>
       <div class="upg-dur" role="tablist" aria-label="Plan length">${DURS.map((d) => `<button role="tab" data-m="${d.m}" class="${d.m === S.m ? "active" : ""}" aria-selected="${d.m === S.m}">${d.label}${d.save ? `<span class="mono up">−${d.save}%</span>` : ""}</button>`).join("")}</div>
       <div class="upg-plans">${PLANS.map((p) => {
@@ -42,7 +42,7 @@
           <div class="upg-price"><b class="mono">${money(per)}</b><span class="muted">/ month</span></div>
           <div class="upg-sub">${S.m === 1 ? "Billed once for 1 month" : `${money(total)} billed once for ${S.m} months`}</div>
           <div class="upg-sol mono muted">${sol ? `≈ ${sol.toFixed(sol < 1 ? 3 : 2)} SOL at today's price` : "&nbsp;"}</div>
-          <button class="btn ${p.popular ? "btn-primary" : "btn-ghost"} upg-buy" data-buy="${p.id}">${wallet}Upgrade to ${p.name}</button>
+          ${(() => { const pl = me && F.planOf(me.wallet); return pl?.plan === p.id ? `<button class="btn btn-ghost upg-buy" disabled>${spark(p.color, 14)}Your current plan</button>` : `<button class="btn ${p.popular ? "btn-primary" : "btn-ghost"} upg-buy" data-buy="${p.id}">${wallet}Upgrade to ${p.name}</button>`; })()}
           <ul class="upg-feats">${p.feats.map((f) => `<li class="${f.startsWith("Everything in") ? "all" : ""}">${check}<span>${F.esc(f)}</span></li>`).join("")}</ul>
         </div>`;
       }).join("")}</div>
@@ -81,4 +81,5 @@
   render();
   F.solUsd?.().then((v) => { if (v > 0) { S.sol = v; render(); } }).catch(() => {});
   document.addEventListener("flow:auth", render);
+  document.addEventListener("flow:plans", render);
 })();
