@@ -1,0 +1,34 @@
+# Keeps the FLOW database (Supabase free plan) from pausing after a quiet week.
+# Pings the public API twice a day. Uses the same public URL + key the website uses (assets/js/config.js).
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # every day 03:17 UTC
+    - cron: "47 15 * * *"  # every day 15:47 UTC
+  workflow_dispatch: {}     # "Run workflow" button for a manual check
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: assets/js/config.js
+          sparse-checkout-cone-mode: false
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oE 'supabaseUrl:\s*"[^"]+"' assets/js/config.js | sed -E 's/.*"([^"]+)"/\1/')
+          KEY=$(grep -oE 'supabaseAnonKey:\s*"[^"]+"' assets/js/config.js | sed -E 's/.*"([^"]+)"/\1/')
+          for i in 1 2 3; do
+            CODE=$(curl -s -o /tmp/out.json -w "%{http_code}" "$URL/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then echo "Database is awake"; exit 0; fi
+            sleep 20
+          done
+          echo "Database did not answer. It may be paused: open the Supabase dashboard and press Restore."
+          exit 1
