@@ -145,7 +145,7 @@
   };
   F.loadPlans = async () => {
     if (!F.sb) return;
-    const { data } = await F.sb.from("memberships").select("plan,until,profile:profiles(wallet)").gt("until", new Date().toISOString()).limit(1000);
+    const { data } = await F.sb.from("memberships").select("plan,until,profile:profiles!memberships_user_id_fkey(wallet)").gt("until", new Date().toISOString()).limit(1000);
     if (!data) return;
     F.plans = new Map(data.filter((r) => r.profile?.wallet).map((r) => [r.profile.wallet, { plan: r.plan, until: r.until }]));
     try { localStorage.setItem("flow_plans", JSON.stringify([...F.plans])); } catch {}
