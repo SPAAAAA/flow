@@ -1801,3 +1801,15 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .hof-item .wk-who img{width:34px;height:34px;flex:none}
 .hof-item .plan-badge,.hof-item .founder,.hof-item .admin-badge{margin-left:0}
 .hof-item > .rk{flex:none;align-self:center;white-space:nowrap}
+/* upgrade checkout */
+.upg-pay{max-width:420px}
+.upg-pay-body{display:flex;flex-direction:column;gap:12px}
+.upg-pay-sum{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.upg-pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:14px}
+.upg-pay-row+.upg-pay-row{border-top:1px solid var(--line)}
+.upg-pay-row span{color:var(--text-2)}
+.upg-pay-row.big b{font-size:22px}
+.upg-pay-note{margin:0;font-size:12.5px;line-height:1.5}
+.upg-pay-go{width:100%;justify-content:center;gap:8px;padding:12px}
+.upg-pay-status{margin:0;font-size:13px;min-height:18px}
+.upg-pay-err{color:var(--down);font-size:13px;margin:0}
