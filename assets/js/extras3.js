@@ -12,8 +12,57 @@
      ===================================================================== */
   F.mountFeed = (el) => {
     if (!el || !F.auth?.enabled || !F.sb) return;
-    el.innerHTML = `<div class="feed-h"><span class="live-dot"></span><b>Live on ${F.esc(F.cfg.siteName)}</b><span class="muted">Trades by members, as they happen</span></div><div class="feed-row" id="feed-row"><div class="feed-empty">Waiting for the first trade…</div></div>`;
-    const row = F.$("#feed-row", el);
+    el.innerHTML = `<div class="feed-h"><span class="live-dot"></span>
+        <div class="feed-tabs" role="tablist"><button role="tab" data-ft="flow">Live on ${F.esc(F.cfg.siteName)}</button><button role="tab" data-ft="sol">Live on Solana</button></div>
+        <span class="muted feed-sub" id="feed-sub"></span></div>
+      <div class="feed-row" id="feed-row"><div class="feed-empty">Waiting for the first trade…</div></div>
+      <div class="feed-row" id="feed-sol" hidden><div class="feed-empty">Loading trades from Solana…</div></div>`;
+    const row = F.$("#feed-row", el), solRow = F.$("#feed-sol", el), sub = F.$("#feed-sub", el);
+    let tab = null, solStarted = false;
+    const setTab = (t) => {
+      tab = t; F.store.set("feedTab", t);
+      F.$$("[data-ft]", el).forEach((b) => { b.classList.toggle("active", b.dataset.ft === t); b.setAttribute("aria-selected", b.dataset.ft === t); });
+      row.hidden = t !== "flow"; solRow.hidden = t !== "sol";
+      sub.textContent = t === "flow" ? "Verified trades by FLOW members" : "Real trades on the busiest coins right now (about 30s delay)";
+      if (t === "sol" && !solStarted) { solStarted = true; startSolana(); }
+    };
+    F.$(".feed-tabs", el).onclick = (e) => { const b = e.target.closest("[data-ft]"); if (b) setTab(b.dataset.ft); };
+
+    /* ---- Live on Solana: real trades on the most active coins, read from GeckoTerminal ---- */
+    function startSolana() {
+      let pools = [], i = 0, shown = [], queue = [];
+      const seen = new Set(), lastT = new Map();
+      const solItem = (t, fresh) => `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin.html?c=${F.esc(t.mint)}">
+          ${t.image ? `<img class="fa sq" src="${F.img(t.image, t.mint)}" alt="">` : '<span class="fa sq"></span>'}
+          <span class="ft"><span class="fn">$${F.esc(t.symbol)}</span><span class="fd"><span class="${t.kind === "buy" ? "up" : "down"}">${t.kind === "buy" ? "buy" : "sell"}</span> <b class="mono">${t.sol >= 10 ? t.sol.toFixed(1) : t.sol.toFixed(2)} SOL</b></span></span>
+          <span class="muted mono fw">${F.esc(F.short(t.trader || "", 4))}</span><span class="muted fdt">${F.ago(t.time)}</span></a>`;
+      const drawSol = (fresh) => { solRow.innerHTML = shown.length ? shown.map((t) => solItem(t, t.tx === fresh)).join("") : '<div class="feed-empty">Loading trades from Solana…</div>'; };
+      const pick = async () => {
+        try {
+          const u = await F.loadUniverse();
+          pools = u.filter((c) => c.pair && (c.liq || 0) > 15000).sort((a, b) => ((b.txns?.h1?.buys || 0) + (b.txns?.h1?.sells || 0)) - ((a.txns?.h1?.buys || 0) + (a.txns?.h1?.sells || 0))).slice(0, 6);
+        } catch {}
+      };
+      const poll = async () => {
+        if (document.hidden || tab !== "sol" || !pools.length) return;
+        const c = pools[i++ % pools.length];
+        try {
+          const list = await F.gecko.trades(c.pair, 5000);
+          const since = lastT.get(c.pair) || Date.now() - 90000;
+          const fresh = list.filter((t) => t.time > since && t.quoteAmt > 0.02 && !seen.has(t.tx + t.kind)).sort((a, b) => a.time - b.time).slice(-15);
+          if (list.length) lastT.set(c.pair, Math.max(since, ...list.map((t) => t.time)));
+          fresh.forEach((t) => { seen.add(t.tx + t.kind); queue.push({ ...t, sol: t.quoteAmt, mint: c.mint, symbol: c.symbol, image: c.image }); });
+          queue.sort((a, b) => a.time - b.time); if (queue.length > 60) queue = queue.slice(-60);
+          if (!shown.length && queue.length) { shown = queue.splice(-8).reverse(); drawSol(); }
+        } catch {}
+      };
+      // release queued trades one by one so the strip keeps moving
+      setInterval(() => { if (tab !== "sol" || !queue.length) return; const t = queue.shift(); shown.unshift(t); shown = shown.slice(0, 10); drawSol(t.tx); }, 1400);
+      setInterval(() => { if (tab === "sol") drawSol(); }, 15000);
+      pick().then(async () => { for (let k = 0; k < Math.min(3, pools.length); k++) await poll(); });
+      setInterval(poll, 6000);
+      setInterval(pick, 300000);
+    }
     let items = [];
     const imgs = new Map();
     const item = (t, fresh) => {
@@ -32,6 +81,8 @@
       const r1 = await F.sb.from("trades").select(`id,mint,symbol,side,sol_amount,created_at,${PROF}`).eq("verified", true).order("created_at", { ascending: false }).limit(12);
       items = (r1.data || []).map((t) => norm(t));
       draw(); fillImages();
+      const recent = items.filter((t) => Date.now() - Date.parse(t.created_at) < 6 * 3600e3).length;
+      setTab(F.store.get("feedTab", null) || (recent >= 3 ? "flow" : "sol"));
     })();
     const add = async (t) => {
       if (!t.verified) return;
