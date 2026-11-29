@@ -22,11 +22,12 @@ window.FLOW_CONFIG = {
 
   // Optional FLOW fee on each trade, in basis points (100 = 1%). 0 = no fee.
   // Requires a Jupiter referral fee account — see README → "Earning fees".
-  // Fee goes to the wrapped-SOL token account of wallet 5ZfqZdmid5jMVixfTZULPNvzRKtxxfCXYW6Xn8E6yDn7.
-  // Buys and sells both touch SOL, so every trade pays the fee in SOL.
+  // Fee goes to a fee-only wrapped-SOL account owned by wallet 5ZfqZdmid5jMVixfTZULPNvzRKtxxfCXYW6Xn8E6yDn7
+  // (address derived from that wallet with seed "flow-fees"). It is NOT the wallet's normal wSOL account,
+  // so the owner trading on FLOW can't close it. Buys and sells both touch SOL, so every trade pays the fee in SOL.
   // The site checks this account exists before charging, so trades never break.
   platformFeeBps: 50,
-  feeAccount: "9ztS3yRwwsSJ6gcHRXYgTdALBGhX8e6ucs3EXCSFWMY7",
+  feeAccount: "3UboKLabQ6wxXVMa3DXvZnW5L9VCfHJvcspTscZy2m9Y",
 
   // Default slippage in basis points (500 = 5%). Users can change it per trade.
   defaultSlippageBps: 500,
