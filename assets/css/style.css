@@ -1813,3 +1813,11 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .upg-pay-go{width:100%;justify-content:center;gap:8px;padding:12px}
 .upg-pay-status{margin:0;font-size:13px;min-height:18px}
 .upg-pay-err{color:var(--down);font-size:13px;margin:0}
+/* live feed tabs */
+.feed-tabs{display:flex;gap:2px}
+.feed-tabs button{padding:3px 9px;border-radius:4px;font-size:13px;font-weight:600;color:var(--text-2)}
+.feed-tabs button.active{background:rgba(77,141,255,.14);color:var(--text)}
+.feed-h .feed-sub{font-size:12px;margin-left:6px}
+.feed-it .fa.sq{border-radius:5px;background:var(--panel-2,#19212f)}
+.feed-it .fw{font-size:11px}
+@media (max-width:640px){.feed-h .feed-sub{display:none}}
