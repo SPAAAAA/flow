@@ -320,7 +320,8 @@
   F.jup = {
     async quote(inputMint, outputMint, amountRaw, slippageBps) {
       const q = new URLSearchParams({ inputMint, outputMint, amount: String(amountRaw), slippageBps: String(slippageBps), maxAccounts: "64" });
-      if ((inputMint === F.SOL || outputMint === F.SOL) && (await F.feeReady())) q.set("platformFeeBps", String(CFG.platformFeeBps));
+      // V2 instructions are needed to take the fee on Token-2022 coins (many new pump.fun coins); without it those swaps fail.
+      if ((inputMint === F.SOL || outputMint === F.SOL) && (await F.feeReady())) { q.set("platformFeeBps", String(CFG.platformFeeBps)); q.set("instructionVersion", "V2"); }
       const r = await fetch(`${CFG.jupiterBase}/quote?${q}`, { headers: jh() });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error(j.error || j.errorCode || `Quote failed (${r.status})`);
