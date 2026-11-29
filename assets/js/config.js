@@ -11,7 +11,8 @@ window.FLOW_CONFIG = {
   // browsers. Get a free key at https://www.helius.dev and paste the URL here:
   //   "https://mainnet.helius-rpc.com/?api-key=YOUR_KEY"
   // In the Helius dashboard, restrict the key to your site's domain.
-  rpcUrl: "https://solana-rpc.publicnode.com",
+  // Helius key: in the Helius dashboard, limit it to spaaaaa.github.io so nobody else can use it.
+  rpcUrl: "https://mainnet.helius-rpc.com/?api-key=15e207d3-d71e-4d9d-a139-3ca8e1e0c20e",
 
   // Jupiter swap API — routes every trade across all Solana DEXes
   // (including pump.fun bonding curves and PumpSwap).
