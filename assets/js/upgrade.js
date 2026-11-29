@@ -72,11 +72,96 @@
     F.$$("[data-buy]", root).forEach((b) => (b.onclick = () => buy(PLANS.find((p) => p.id === b.dataset.buy))));
   }
 
-  function buy(p) {
-    if (!F.auth?.profile) { F.toast("Sign in first", "Connect your wallet to upgrade.", "warn"); return F.auth?.signIn?.(); }
-    // Checkout (one SOL transfer, verified on-chain) is switched on once the FLOW payment wallet is set.
-    if (!F.cfg.upgradesLive) return F.toast(`${p.name} opens soon`, "Upgrades aren't open yet. You'll get a notification when you can pay with Phantom.");
+  /* ---------- checkout: one SOL transfer from the member's own wallet, checked on Solana by the server ---------- */
+  const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+  const PENDING = "upg_pending";
+  const invoke = async (body) => {
+    const { data, error } = await F.sb.functions.invoke("plan-pay", { body });
+    if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch {} throw new Error(msg); }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  };
+  async function verify(order_id, signature, tries = 6) {
+    for (let i = 0; i < tries; i++) {
+      try { return await invoke({ action: "verify", order_id, signature }); }
+      catch (e) { if (!/not found on Solana|try again/i.test(e.message) || i === tries - 1) throw e; await new Promise((r) => setTimeout(r, 4000)); }
+    }
   }
+  async function done(r) {
+    try { localStorage.removeItem(PENDING); } catch {}
+    await F.loadPlans?.();
+    const i = F.PLAN_INFO[r.plan];
+    F.toast(`Welcome to ${F.cfg.siteName} ${i.name}`, `Your plan is active until ${new Date(r.until).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}. Pick your look in Customize on your profile.`);
+    document.querySelector(".upg-pay-bg")?.remove();
+    render();
+  }
+  async function buy(p) {
+    const me = F.auth?.profile;
+    if (!me) { F.toast("Sign in first", "Connect your wallet to upgrade.", "warn"); return F.auth?.signIn?.(); }
+    const m = F.h(`<div class="modal-bg upg-pay-bg"><div class="modal upg-pay">
+      <div class="sup-head"><h3>${spark(p.color, 16)} ${p.name} · ${S.m} ${S.m === 1 ? "month" : "months"}</h3><button class="icon-btn" data-x aria-label="Close">${F.icons.close}</button></div>
+      <div class="upg-pay-body"><div class="skeleton" style="height:120px"></div></div></div></div>`);
+    let closed = false;
+    m.onclick = (e) => { if ((e.target === m || e.target.closest("[data-x]")) && !m.dataset.busy) { closed = true; m.remove(); } };
+    document.body.appendChild(m);
+    const body = F.$(".upg-pay-body", m);
+    let order;
+    try { order = await invoke({ action: "quote", plan: p.id, months: S.m }); }
+    catch (e) { body.innerHTML = `<p class="upg-pay-err">${F.esc(e.message)}</p>`; return; }
+    if (closed) return;
+    const pl = F.planOf(me.wallet);
+    const note = pl && pl.plan === p.id ? `Adds ${S.m} ${S.m === 1 ? "month" : "months"} on top of your current ${p.name} plan.`
+      : pl ? `Your ${F.PLAN_INFO[pl.plan].name} time left is converted into ${p.name} time.` : `Starts right away. No auto-renew.`;
+    body.innerHTML = `
+      <div class="upg-pay-sum">
+        <div class="upg-pay-row"><span>Price</span><b class="mono">$${order.usd.toFixed(2)}</b></div>
+        <div class="upg-pay-row big"><span>You pay</span><b class="mono">${order.sol.toFixed(order.sol < 1 ? 4 : 3)} SOL</b></div>
+        <div class="upg-pay-row"><span>To</span><a class="mono" href="https://solscan.io/account/${F.esc(order.pay_to)}" target="_blank" rel="noopener">${F.short(order.pay_to, 5)} (FLOW)</a></div>
+      </div>
+      <p class="muted upg-pay-note">${note} The SOL price is locked for 10 minutes. Plus a tiny Solana network fee.</p>
+      <button class="btn btn-primary upg-pay-go">${wallet}Pay ${order.sol.toFixed(order.sol < 1 ? 4 : 3)} SOL with ${F.wallet.connected ? (F.wallet.id === "phantom" ? "Phantom" : "your wallet") : "your wallet"}</button>
+      <p class="muted upg-pay-status" aria-live="polite"></p>`;
+    const go = F.$(".upg-pay-go", body), status = F.$(".upg-pay-status", body);
+    go.onclick = async () => {
+      m.dataset.busy = "1"; go.disabled = true;
+      try {
+        if (!F.wallet.connected) { await F.wallet.connect(F.store.get("wallet", "phantom") || "phantom"); }
+        if (!F.wallet.connected) throw new Error("Connect your wallet first");
+        if (F.wallet.pubkey !== me.wallet) throw new Error(`Switch your wallet to ${F.short(me.wallet, 4)}, the one you signed in with`);
+        if (!window.solanaWeb3) await F.loadWeb3();
+        const W = window.solanaWeb3, from = new W.PublicKey(me.wallet);
+        const bal = await F.rpc("getBalance", [me.wallet]).catch(() => null);
+        if (bal && bal.value < order.lamports + 10000) throw new Error(`Not enough SOL: you need ${(order.sol + 0.00001).toFixed(4)} SOL`);
+        status.textContent = "Approve the payment in your wallet…";
+        const { value } = await F.rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+        const ixs = [
+          W.SystemProgram.transfer({ fromPubkey: from, toPubkey: new W.PublicKey(order.pay_to), lamports: order.lamports }),
+          new W.TransactionInstruction({ programId: new W.PublicKey(MEMO_PROGRAM), keys: [], data: new TextEncoder().encode(order.memo) }),
+        ];
+        const tx = new W.VersionedTransaction(new W.TransactionMessage({ payerKey: from, recentBlockhash: value.blockhash, instructions: ixs }).compileToV0Message());
+        const raw = tx.serialize(); let bin = ""; raw.forEach((x) => (bin += String.fromCharCode(x)));
+        const sig = await F.wallet.sendBase64Tx(btoa(bin));
+        try { localStorage.setItem(PENDING, JSON.stringify({ order_id: order.id, sig, at: Date.now() })); } catch {}
+        status.textContent = "Payment sent. Checking it on Solana…";
+        const c = await F.wallet.confirm(sig, 90000);
+        if (c && c.ok === false) throw new Error("The payment failed on Solana. Nothing was charged.");
+        const r = await verify(order.id, sig);
+        await done(r);
+      } catch (e) {
+        delete m.dataset.busy; go.disabled = false;
+        const msg = /reject/i.test(e.message) ? "Payment cancelled in your wallet. Nothing was charged." : e.message;
+        status.innerHTML = `<span class="upg-pay-err">${F.esc(msg)}</span>`;
+      }
+    };
+  }
+  // A payment that was sent but not checked yet (page closed, connection lost) is finished on the next visit.
+  (async () => {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch {}
+    if (!p || Date.now() - p.at > 7 * 864e5) return;
+    const wait = () => new Promise((r) => (F.auth?.profile ? r() : document.addEventListener("flow:auth", r, { once: true })));
+    await wait();
+    try { await done(await verify(p.order_id, p.sig, 3)); } catch (e) { if (/already|not for this order|failed|older/i.test(e.message)) try { localStorage.removeItem(PENDING); } catch {} }
+  })();
 
   render();
   F.solUsd?.().then((v) => { if (v > 0) { S.sol = v; render(); } }).catch(() => {});
