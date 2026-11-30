@@ -1821,3 +1821,32 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .feed-it .fa.sq{border-radius:5px;background:var(--panel-2,#19212f)}
 .feed-it .fw{font-size:11px}
 @media (max-width:640px){.feed-h .feed-sub{display:none}}
+
+/* ===== trade box: USD / coin switch + paper mode ===== */
+.tp-head{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}
+.tp-head .bs{flex:1;margin-bottom:0}
+.pm-sw{display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+.pm-sw:hover{color:var(--text);border-color:var(--border-2)}
+.pm-sw .pm-knob{width:26px;height:16px;border-radius:999px;background:var(--panel-3);position:relative;transition:background .15s}
+.pm-sw .pm-knob::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.pm-sw.on{color:var(--warn);border-color:rgba(255,181,71,.45)}
+.pm-sw.on .pm-knob{background:rgba(255,181,71,.25)}
+.pm-sw.on .pm-knob::after{transform:translateX(10px);background:var(--warn)}
+.pm-sw:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.pm-banner{display:none;align-items:flex-start;gap:8px;margin:-4px 0 12px;padding:8px 10px;border-radius:10px;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.25);color:var(--text-2);font-size:12px;line-height:1.45}
+.pm-banner .fi{width:15px;height:15px;flex:none;color:var(--warn);margin-top:1px}
+.trade.paper-on{border-color:rgba(255,181,71,.4)}
+.trade.paper-on .pm-banner{display:flex}
+.field .unit-sw{position:absolute;right:8px;top:9px;display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--panel-3)}
+.unit-sw button{display:flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:7px;font-weight:600;font-size:12px;color:var(--muted)}
+.unit-sw button img{width:16px;height:16px;border-radius:50%;object-fit:cover}
+.unit-sw button.on{background:var(--panel-4);color:var(--text)}
+.unit-sw button:not(.on):hover{color:var(--text-2)}
+.unit-sw button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.field:has(.unit-sw) input{padding-right:168px}
+.conv{min-height:18px;margin:-4px 0 8px 2px;font:500 12px/1.5 var(--mono);color:var(--muted)}
+.pp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}
+.pp-foot a{color:var(--text-2)}
+.pp-foot a:hover{color:var(--text)}
+.pp-foot .linkish{font-size:12px;color:var(--muted);font-weight:500}
+#tnote-paper a{color:var(--warn)}
