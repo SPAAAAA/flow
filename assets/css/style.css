@@ -1850,3 +1850,50 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .pp-foot a:hover{color:var(--text)}
 .pp-foot .linkish{font-size:12px;color:var(--muted);font-weight:500}
 #tnote-paper a{color:var(--warn)}
+
+/* ===== trade cards ===== */
+.tcard{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;background:#000;color:#fff;container-type:inline-size;font-family:"IBM Plex Sans",system-ui,sans-serif;text-align:left;isolation:isolate}
+.tcard .tc-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.tcard .tc-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.35) 41%,rgba(0,0,0,0) 75%),linear-gradient(180deg,rgba(0,0,0,0) 82%,rgba(0,0,0,.75))}
+.tc-body{position:absolute;left:6cqw;top:37cqw;right:6cqw}
+.tc-sym{font-size:10cqw;line-height:1;font-weight:400;letter-spacing:-.01em;white-space:nowrap}
+.tc-chip{display:inline-flex;align-items:center;gap:1.3cqw;margin-top:2.4cqw;height:5.4cqw;padding:0 1.6cqw 0 1.3cqw;font-size:3.3cqw;font-weight:700;line-height:1}
+.tc-chip img{width:2.7cqw;height:2.7cqw}
+.tc-chip.up{background:#86e8cf;color:#062118}
+.tc-chip.down{background:#ff9aa9;color:#2a0710}
+.tc-pct{margin-top:5.6cqw;font-size:6.6cqw;line-height:1;font-weight:400}
+.tc-rows{display:grid;grid-template-columns:23cqw auto;row-gap:2.9cqw;margin-top:8.6cqw;font-size:3.7cqw;line-height:1}
+.tc-rows span{font-weight:400}
+.tc-rows b{font-weight:400}
+.tc-rows b.up{color:#5fd08a}
+.tc-rows b.down{color:#ff6b80}
+.tc-foot{position:absolute;left:6cqw;right:6cqw;bottom:4.6cqw;display:flex;align-items:center;justify-content:space-between;gap:2cqw;font-size:2.9cqw}
+.tc-brand{display:flex;align-items:center;gap:1.2cqw;font-weight:700;font-size:3.3cqw}
+.tc-brand img{width:4cqw;height:4cqw}
+.tc-brand i{font-style:normal;font-size:2.2cqw;padding:.5cqw 1.2cqw;border:.25cqw solid rgba(255,255,255,.75);margin-left:.6cqw;letter-spacing:.02em}
+.tc-brand i.tc-paper{border-color:#ffb547;color:#ffb547}
+.tc-who{color:rgba(255,255,255,.8);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcm{display:grid;grid-template-columns:minmax(0,400px) 260px;gap:22px;max-width:740px;width:calc(100vw - 32px);position:relative;align-items:start}
+.tcm-card .tcard{border-radius:10px}
+.tcm-x{position:absolute;right:10px;top:6px;width:32px;height:32px;font-size:22px;color:var(--muted);z-index:2}
+.tcm-x:hover{color:var(--text)}
+.tcm-lbl{font-size:12px;color:var(--muted);margin:14px 0 6px}
+.tcm-unit{display:inline-flex}
+.tcm-bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tcm-bgs button{aspect-ratio:4/5;border-radius:6px;background:var(--panel-3) center/cover no-repeat;border:2px solid transparent;font-size:11px;font-weight:600;color:var(--text-2)}
+.tcm-bgs button.on{border-color:var(--accent)}
+.tcm-bgs button:hover{border-color:var(--border-2)}
+.tcm-bgs button.on:hover{border-color:var(--accent)}
+.tcm-bgs .tcm-rand{display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,var(--panel-2) 0 6px,var(--panel-3) 6px 12px)}
+.tcm-up{width:100%;margin-top:10px;cursor:pointer;justify-content:center}
+.tcm-up.loading{opacity:.6;pointer-events:none}
+.tcm-acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:18px}
+.tcm-acts:has(#tcm-share){grid-template-columns:1fr 1fr}
+.tc-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.tc-gi{display:block;padding:0;border-radius:8px;overflow:hidden;border:1px solid var(--border);transition:transform .15s,border-color .15s}
+.tc-gi:hover{transform:translateY(-2px);border-color:var(--border-2)}
+.tc-gi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pnl-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.pnl-h{font-size:13px;font-weight:600;margin:4px 0 10px;color:var(--text-2)}
+@media (max-width:720px){.tcm{grid-template-columns:1fr;max-height:calc(100dvh - 40px);overflow:auto}.tcm-card{max-width:340px;margin:0 auto;width:100%}}
+@media (prefers-reduced-motion:reduce){.tc-gi{transition:none}.tc-gi:hover{transform:none}}
