@@ -1897,3 +1897,16 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
 .pnl-h{font-size:13px;font-weight:600;margin:4px 0 10px;color:var(--text-2)}
 @media (max-width:720px){.tcm{grid-template-columns:1fr;max-height:calc(100dvh - 40px);overflow:auto}.tcm-card{max-width:340px;margin:0 auto;width:100%}}
 @media (prefers-reduced-motion:reduce){.tc-gi{transition:none}.tc-gi:hover{transform:none}}
+
+/* ===== paper mode in the top bar ===== */
+.pm-sw.top{height:40px;border-radius:12px;background:var(--panel);border-color:var(--border-2);font-size:13px}
+.wallet-chip.paper{border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.07);cursor:pointer}
+.wallet-chip.paper .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.wallet-chip.paper .pw-lbl{color:var(--warn);font-weight:600;font-size:13px;white-space:nowrap}
+.wallet-chip.paper #wbal{color:var(--text);font-size:13px;white-space:nowrap}
+@media (max-width:720px){
+  .pm-sw.top{padding:0 9px;gap:6px}
+  .pm-sw.top span:last-child{display:none}
+  .wallet-chip.paper .pw-lbl{font-size:0}
+  .wallet-chip.paper .pw-lbl::before{content:"Paper";font-size:12px}
+}
