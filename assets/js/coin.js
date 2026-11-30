@@ -546,11 +546,8 @@
     if (F.$("#trade").dataset.ready) { updateTradeLabels(); return; }
     F.$("#trade").dataset.ready = 1;
     F.$("#trade").innerHTML = `
-      <div class="tp-head">
-        <div class="bs"><button class="buy active" data-m="buy">Buy</button><button class="sell" data-m="sell">Sell</button></div>
-        <button class="pm-sw" id="pmsw" role="switch" aria-checked="false" title="Practise with $100 of paper money"><span class="pm-knob"></span><span>Paper</span></button>
-      </div>
-      <div class="pm-banner" id="pmban">${F.ic("sparkle")}<span>Paper mode: $100 of practice money at live prices. Nothing leaves your wallet.</span></div>
+      <div class="bs"><button class="buy active" data-m="buy">Buy</button><button class="sell" data-m="sell">Sell</button></div>
+      <div class="pm-banner" id="pmban">${F.ic("sparkle")}<span>Paper mode: practice money at live prices, nothing leaves your wallet. Switch it off with <b>Paper</b> at the top.</span></div>
       <div class="trade-row" style="padding-top:0"><span id="balLabel">Balance</span><b id="balVal">—</b></div>
       <div class="field"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount"><div class="unit-sw" id="unitsw" role="group" aria-label="Amount in"></div></div>
       <div class="conv" id="conv"></div>
@@ -564,7 +561,6 @@
       <p class="note" id="tnote-paper">Paper trades fill at the live price, with no slippage or fees. <a href="leaderboard.html?tab=paper">Paper leaderboard</a></p>`;
     F.feeReady().then((ok) => { const n = F.$("#feenote"); if (n && ok) n.textContent = ` A ${CFG.platformFeeBps / 100}% ${CFG.siteName} fee applies to each trade.`; });
     F.$(".bs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
-    F.$("#pmsw").onclick = () => setPaper(!S.paper);
     F.$("#unitsw").onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) setUnit(b.dataset.u); };
     F.$("#amt").addEventListener("input", (e) => { e.target.value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); S.maxRaw = null; S.pAll = null; renderConv(); queueQuote(); });
     F.$("#quick").onclick = (e) => {
@@ -623,7 +619,7 @@
     updateTradeLabels(); renderConv();
   }
   function setPaper(on) {
-    S.paper = !!on; if (F.paper) F.paper.set(S.paper);
+    S.paper = !!on;
     if (S.paper && S.unit.buy === "sol") { S.unit.buy = "usd"; } // practice money is dollars
     clearAmt(); clearTimeout(qTimer); clearInterval(qRefresh);
     updateTradeLabels(); renderQuote(); renderPos();
@@ -662,7 +658,6 @@
     const buy = S.mode === "buy", paper = S.paper, signed = !!F.auth?.profile;
     const tp = F.$("#trade");
     tp.classList.toggle("paper-on", paper);
-    const sw = F.$("#pmsw"); sw.setAttribute("aria-checked", String(paper)); sw.classList.toggle("on", paper);
     F.$("#slipbox").hidden = paper; F.$("#tnote-live").hidden = paper; F.$("#tnote-paper").hidden = !paper;
     // unit switch
     const coinU = buy ? { k: "sol", img: F.SOL_ICON, t: "SOL" } : { k: "coin", img: F.img(c.image, c.mint), t: F.esc(c.symbol) };
@@ -901,6 +896,7 @@
   document.addEventListener("flow:trade", () => setTimeout(() => renderPosPnl(true), 500));
   document.addEventListener("flow:wallet", loadBalances);
   document.addEventListener("flow:auth", () => { if (S.paper) loadPaper(); else updateTradeLabels(); });
+  document.addEventListener("flow:papermode", (e) => { if (!!e.detail !== S.paper) setPaper(!!e.detail); });
 
   /* mobile buy/sell bar */
   const mbar = F.h(`<div class="mbar"><button class="btn btn-buy" data-mb="buy">Buy</button><button class="btn btn-danger" data-mb="sell">Sell</button></div>`);

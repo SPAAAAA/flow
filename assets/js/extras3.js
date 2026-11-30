@@ -13,8 +13,8 @@
      ===================================================================== */
   F.paper = {
     START: 100,
-    on: () => !!F.store.get("paperMode", false),
-    set: (v) => { F.store.set("paperMode", !!v); document.dispatchEvent(new CustomEvent("flow:papermode", { detail: !!v })); },
+    on: () => F.paperOn(),
+    set: (v) => F.setPaperMode(v),
     me: async () => { const { data, error } = await F.sb.rpc("paper_me", {}); if (error) throw error; return data; },
     trade: async (mint, side, { usd = null, tokens = null, symbol = null } = {}) => {
       const { data, error } = await F.sb.rpc("paper_trade", { m: mint, side, usd, tokens, sym: symbol });

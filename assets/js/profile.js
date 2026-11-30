@@ -114,7 +114,7 @@
 
   /* ---------- PnL: real (verified FLOW trades) or paper, with trade cards ---------- */
   let pnlRows = null, paperAcc = null;
-  S.pnlMode = ["real", "paper"].includes(F.qs("pnl")) ? F.qs("pnl") : F.store.get("pnlMode", "real");
+  S.pnlMode = ["real", "paper"].includes(F.qs("pnl")) ? F.qs("pnl") : (F.paperOn && F.paperOn() ? "paper" : F.store.get("pnlMode", "real"));
   const pnlSwitch = () => `<div class="pnl-switch"><div class="tf-group" id="pnlmode"><button data-pm="real" class="${S.pnlMode === "real" ? "active" : ""}">Real trades</button><button data-pm="paper" class="${S.pnlMode === "paper" ? "active" : ""}">${F.ic("sparkle")} Paper</button></div><span id="pnl-act"></span></div>`;
   function wirePnlSwitch() {
     const box = F.$("#pnlmode"); if (!box) return;

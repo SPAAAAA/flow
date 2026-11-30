@@ -506,6 +506,23 @@
     document.body.appendChild(m);
   };
 
+  /* ---------- paper mode: one switch at the end of the top bar ---------- */
+  F.paperOn = () => !!F.store.get("paperMode", false);
+  F.setPaperMode = (on) => {
+    F.store.set("paperMode", !!on);
+    F.renderPaperBtn(); F.renderWallet();
+    document.dispatchEvent(new CustomEvent("flow:papermode", { detail: !!on }));
+    if (F.toast) F.toast(on ? "Paper mode on" : "Paper mode off", on ? "You're trading $100 of practice money at live prices. Nothing leaves your wallet." : "Trades use your real wallet again.", on ? "warn" : "");
+  };
+  F.renderPaperBtn = () => {
+    const slot = F.$("#paper-slot"); if (!slot) return;
+    const on = F.paperOn();
+    slot.innerHTML = `<button class="pm-sw top ${on ? "on" : ""}" id="paper-btn" role="switch" aria-checked="${on}" title="${on ? "Paper mode is on: practice money" : "Practise with $100 of paper money"}"><span class="pm-knob"></span><span>Paper</span></button>`;
+    F.$("#paper-btn").onclick = () => F.setPaperMode(!F.paperOn());
+  };
+  document.addEventListener("flow:paper", () => { if (F.paperOn()) F.renderWallet(); });
+  document.addEventListener("flow:auth", () => { if (F.paperOn()) F.renderWallet(); });
+
   F.renderWallet = () => {
     const slot = F.$("#wallet-slot"); if (!slot) return;
     if (!F.wallet.connected) {
@@ -513,21 +530,40 @@
       F.$("#connect-btn").onclick = F.openWalletModal;
       return;
     }
-    const pk = F.wallet.pubkey;
-    slot.innerHTML = `<div class="wallet-chip" id="wchip"><span class="dot"></span><span class="mono">${F.short(pk)}</span><span class="muted mono addr-long" id="wbal"></span></div>`;
-    F.solBalance(pk).then((b) => { const e = F.$("#wbal"); if (e) e.textContent = b.toFixed(3) + " SOL"; }).catch(() => {});
+    const pk = F.wallet.pubkey, paper = F.paperOn();
+    slot.innerHTML = paper
+      ? `<div class="wallet-chip paper" id="wchip" title="Practice money, not real funds"><span class="dot"></span><span class="pw-lbl">Paper wallet</span><span class="mono" id="wbal">…</span></div>`
+      : `<div class="wallet-chip" id="wchip"><span class="dot"></span><span class="mono">${F.short(pk)}</span><span class="muted mono addr-long" id="wbal"></span></div>`;
+    if (paper) {
+      const show = async () => {
+        const e = () => F.$("#wbal");
+        if (!F.auth?.profile || !F.paper?.me) { if (e()) e().textContent = "sign in"; return; }
+        try {
+          const [acc, su] = await Promise.all([F.paper.me(), F.solUsd ? F.solUsd() : null]);
+          const usd = +acc.balance;
+          if (e()) { e().textContent = su ? (usd / su).toFixed(3) + " SOL" : F.money ? F.money(usd) : "$" + usd.toFixed(2); F.$("#wchip").title = `Practice money: $${usd.toFixed(2)}`; }
+        } catch { if (e()) e().textContent = "—"; }
+      };
+      setTimeout(show, 0);
+    } else F.solBalance(pk).then((b) => { const e = F.$("#wbal"); if (e) e.textContent = b.toFixed(3) + " SOL"; }).catch(() => {});
     F.$("#wchip").onclick = (e) => {
       e.stopPropagation();
       const ex = F.$("#wdrop"); if (ex) return ex.remove();
-      const d = F.h(`<div class="dropdown" id="wdrop">
+      const d = F.h(paper ? `<div class="dropdown" id="wdrop">
+        <a href="profile.html?a=${pk}&tab=pnl&pnl=paper">${F.icons.user}My paper trades</a>
+        <a href="leaderboard.html?tab=paper">${F.ic ? F.ic("trophy") : ""}Paper leaderboard</a>
+        <button data-act="paperoff">${F.icons.logout}Back to my real wallet</button></div>`
+        : `<div class="dropdown" id="wdrop">
         <a href="profile.html?a=${pk}">${F.icons.user}My profile</a>
         <button data-act="copy">${F.icons.copy}Copy address</button>
         <a href="${F.solscanAcc(pk)}" target="_blank" rel="noopener">${F.icons.ext}View on Solscan</a>
         <button data-act="out">${F.icons.logout}Disconnect</button></div>`);
       d.onclick = (ev) => {
+        ev.stopPropagation(); d.remove();
         const a = ev.target.closest("[data-act]")?.dataset.act;
         if (a === "copy") F.copy(pk, "Address copied");
         if (a === "out") F.wallet.disconnect();
+        if (a === "paperoff") F.setPaperMode(false);
       };
       F.$("#wchip").appendChild(d);
       setTimeout(() => document.addEventListener("click", () => d.remove(), { once: true }));
@@ -576,7 +612,7 @@
         <header class="topbar">
           <button class="menu-btn" id="menu-btn" aria-label="Menu">${F.icons.menu}</button>
           <div class="search" id="search">${F.icons.search}<input id="search-input" placeholder="Search coins or paste a contract / wallet address" autocomplete="off"><kbd>/</kbd></div>
-          <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div></div>
+          <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div><div id="paper-slot"></div></div>
         </header>
         <div class="tape" id="tape" aria-label="Live prices"><div class="tape-track" id="tape-track"></div></div>
         <main class="content" id="content"></main>
@@ -593,7 +629,7 @@
       sb.classList.add("open");
       const s = F.h('<div class="scrim"></div>'); s.onclick = () => { sb.classList.remove("open"); s.remove(); }; body.appendChild(s);
     };
-    F.renderWallet();
+    F.renderWallet(); F.renderPaperBtn();
     setupSearch();
     // sidebar invite card + SOL price chip (helpers live in extras.js, loaded after this file)
     F.$("#contact-staff").onclick = () => (F.openSupport ? F.openSupport() : null);
