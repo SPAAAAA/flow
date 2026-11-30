@@ -526,39 +526,77 @@
       ${c.createdAt ? `<div class="trade-row"><span>Pool created</span><b>${new Date(c.createdAt).toLocaleString()}</b></div>` : ""}`;
   }
 
-  /* ---------------- trade panel ---------------- */
+  /* ---------------- trade panel ----------------
+     Amounts can be typed in SOL or USD (buy) and in the coin or USD (sell).
+     Paper mode swaps the whole box to $100 practice money at live prices. */
+  S.paper = F.paper ? F.paper.on() : false;
+  S.unit = { buy: F.store.get("unitBuy", "sol"), sell: F.store.get("unitSell", "coin") };
+  S.pacc = null; S.solUsd = null;
+  const PAPER_QUICK = [10, 25, 50];
+  const LIVE_USD_QUICK = [5, 10, 25, 50];
+  const livePx = () => (S.live && Date.now() - S.live.at < 20000 ? S.live.p : S.coin?.priceUsd) || 0;
+  const pPos = () => (S.pacc?.positions || []).find((p) => p.mint === mint) || null;
+  const pHeld = () => Math.max(0, +(pPos()?.held || 0));
+  const unitNow = () => S.unit[S.mode];
+  const isUsd = () => unitNow() === "usd";
+  const fmtIn = (v) => String(+(+v).toPrecision(8));
+  async function refreshSol() { try { const v = await F.solUsd(); if (v > 0) S.solUsd = v; } catch {} }
+
   function renderTradeStatic() {
     if (F.$("#trade").dataset.ready) { updateTradeLabels(); return; }
     F.$("#trade").dataset.ready = 1;
     F.$("#trade").innerHTML = `
-      <div class="bs"><button class="buy active" data-m="buy">Buy</button><button class="sell" data-m="sell">Sell</button></div>
+      <div class="tp-head">
+        <div class="bs"><button class="buy active" data-m="buy">Buy</button><button class="sell" data-m="sell">Sell</button></div>
+        <button class="pm-sw" id="pmsw" role="switch" aria-checked="false" title="Practise with $100 of paper money"><span class="pm-knob"></span><span>Paper</span></button>
+      </div>
+      <div class="pm-banner" id="pmban">${F.ic("sparkle")}<span>Paper mode: $100 of practice money at live prices. Nothing leaves your wallet.</span></div>
       <div class="trade-row" style="padding-top:0"><span id="balLabel">Balance</span><b id="balVal">—</b></div>
-      <div class="field"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="unit" id="unit"></span></div>
+      <div class="field"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount"><div class="unit-sw" id="unitsw" role="group" aria-label="Amount in"></div></div>
+      <div class="conv" id="conv"></div>
       <div class="quick" id="quick"></div>
       <div id="qinfo"></div>
       <button class="btn btn-primary" id="go">Connect wallet</button>
-      <details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">Slippage: <b id="slipLbl"></b></summary>
+      <details style="margin-top:12px" id="slipbox"><summary class="muted" style="cursor:pointer;font-size:13px">Slippage: <b id="slipLbl"></b></summary>
         <div class="slip" style="margin-top:8px" id="slip">${[100, 500, 1000, 2000].map((v) => `<button data-s="${v}">${v / 100}%</button>`).join("")}<input id="slipc" placeholder="Custom %" inputmode="decimal"></div>
         <p class="note">Meme coins move fast — higher slippage makes trades more likely to succeed but you may get a worse price.</p></details>
-      <p class="note">Swaps are routed by Jupiter and signed in your wallet.<span id="feenote"></span></p>`;
+      <p class="note" id="tnote-live">Swaps are routed by Jupiter and signed in your wallet.<span id="feenote"></span></p>
+      <p class="note" id="tnote-paper">Paper trades fill at the live price, with no slippage or fees. <a href="leaderboard.html?tab=paper">Paper leaderboard</a></p>`;
     F.feeReady().then((ok) => { const n = F.$("#feenote"); if (n && ok) n.textContent = ` A ${CFG.platformFeeBps / 100}% ${CFG.siteName} fee applies to each trade.`; });
     F.$(".bs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
-    F.$("#amt").addEventListener("input", (e) => { e.target.value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); S.maxRaw = null; queueQuote(); });
+    F.$("#pmsw").onclick = () => setPaper(!S.paper);
+    F.$("#unitsw").onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) setUnit(b.dataset.u); };
+    F.$("#amt").addEventListener("input", (e) => { e.target.value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); S.maxRaw = null; S.pAll = null; renderConv(); queueQuote(); });
     F.$("#quick").onclick = (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       const v = b.dataset.q;
-      if (S.mode === "buy") { F.$("#amt").value = v; S.maxRaw = null; }
-      else {
-        if (!S.bal?.amount) return F.toast("No balance", `You don't hold any $${F.esc(S.coin.symbol)}`, "warn");
+      S.maxRaw = null; S.pAll = null;
+      if (S.mode === "buy") {
+        if (v === "max") { // paper only: whole paper balance
+          const bal = +(S.pacc?.balance ?? 0);
+          S.pAll = bal;
+          F.$("#amt").value = isUsd() ? bal.toFixed(2) : S.solUsd ? fmtIn(bal / S.solUsd) : "";
+        } else F.$("#amt").value = v;
+      } else {
         const p = Number(v);
-        if (p === 100) { S.maxRaw = S.bal.raw; F.$("#amt").value = String(S.bal.amount); }
-        else { S.maxRaw = ((BigInt(S.bal.raw) * BigInt(p)) / 100n).toString(); F.$("#amt").value = String(+(S.bal.amount * p / 100).toPrecision(8)); }
+        if (S.paper) {
+          const held = pHeld();
+          if (!held) return F.toast("Nothing to sell", `You don't hold $${F.esc(S.coin.symbol)} in paper mode`, "warn");
+          const tk = p === 100 ? held : held * p / 100;
+          if (p === 100) S.pAll = held;
+          F.$("#amt").value = isUsd() ? (tk * livePx()).toFixed(2) : fmtIn(tk);
+        } else {
+          if (!S.bal?.amount) return F.toast("No balance", `You don't hold any $${F.esc(S.coin.symbol)}`, "warn");
+          const tk = p === 100 ? S.bal.amount : S.bal.amount * p / 100;
+          S.maxRaw = p === 100 ? S.bal.raw : ((BigInt(S.bal.raw) * BigInt(p)) / 100n).toString();
+          F.$("#amt").value = isUsd() ? (tk * livePx()).toFixed(2) : fmtIn(tk);
+        }
       }
-      queueQuote(0);
+      renderConv(); queueQuote(0);
     };
     F.$("#slip").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) setSlip(Number(b.dataset.s)); };
     F.$("#slipc").onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0 && v <= 50) setSlip(Math.round(v * 100)); };
-    F.$("#go").onclick = execute;
+    F.$("#go").onclick = () => (S.paper ? paperExecute() : execute());
     setSlip(S.slip); updateTradeLabels();
   }
   function setSlip(v) {
@@ -567,41 +605,121 @@
     F.$$("#slip [data-s]").forEach((b) => b.classList.toggle("active", Number(b.dataset.s) === v));
     queueQuote();
   }
+  function clearAmt() { S.quote = null; S.quoteErr = null; S.maxRaw = null; S.pAll = null; const a = F.$("#amt"); if (a) a.value = ""; }
   function setMode(m) {
-    S.mode = m; S.quote = null; S.maxRaw = null; F.$("#amt").value = "";
+    S.mode = m; clearAmt();
     F.$$(".bs button").forEach((b) => b.classList.toggle("active", b.dataset.m === m));
     updateTradeLabels(); renderQuote();
   }
+  function setUnit(u) {
+    const a = F.$("#amt"), cur = parseFloat(a?.value || "");
+    const before = cur > 0 ? amountIn() : null;
+    S.unit[S.mode] = u; F.store.set(S.mode === "buy" ? "unitBuy" : "unitSell", u);
+    // keep the same trade size, just shown in the other unit
+    if (before) {
+      if (S.mode === "buy") a.value = u === "usd" ? (before.usd != null ? before.usd.toFixed(2) : "") : before.sol != null ? fmtIn(before.sol) : "";
+      else a.value = u === "usd" ? (before.usd != null ? before.usd.toFixed(2) : "") : before.tokens != null ? fmtIn(before.tokens) : "";
+    }
+    updateTradeLabels(); renderConv();
+  }
+  function setPaper(on) {
+    S.paper = !!on; if (F.paper) F.paper.set(S.paper);
+    if (S.paper && S.unit.buy === "sol") { S.unit.buy = "usd"; } // practice money is dollars
+    clearAmt(); clearTimeout(qTimer); clearInterval(qRefresh);
+    updateTradeLabels(); renderQuote(); renderPos();
+    if (S.paper) loadPaper();
+  }
+  async function loadPaper() {
+    if (!S.paper || !F.auth?.profile || !F.paper) { updateTradeLabels(); renderPos(); return; }
+    try { S.pacc = await F.paper.me(); } catch { S.pacc = S.pacc || { balance: F.paper.START, positions: [] }; }
+    updateTradeLabels(); renderPos();
+  }
+
+  /* what the typed amount is worth in SOL, USD and coins */
+  function amountIn() {
+    const v = parseFloat(F.$("#amt")?.value || "");
+    if (!(v > 0)) return null;
+    const px = livePx(), su = S.solUsd;
+    if (S.mode === "buy") {
+      if (isUsd()) return { usd: v, sol: su ? v / su : null, tokens: px ? v / px : null };
+      return { sol: v, usd: su ? v * su : null, tokens: su && px ? (v * su) / px : null };
+    }
+    if (isUsd()) return { usd: v, tokens: px ? v / px : null, sol: su ? v / su : null };
+    return { tokens: v, usd: px ? v * px : null, sol: px && su ? (v * px) / su : null };
+  }
+  function renderConv() {
+    const el = F.$("#conv"); if (!el) return;
+    const a = amountIn(), sym = F.esc(S.coin?.symbol || "");
+    if (!a) { el.textContent = ""; return; }
+    let t;
+    if (S.mode === "buy") t = isUsd() ? (S.paper ? `≈ ${F.num(a.tokens, 4)} ${sym}` : `≈ ${a.sol != null ? a.sol.toFixed(4) : "…"} SOL`) : `≈ ${F.money(a.usd)}`;
+    else t = isUsd() ? `≈ ${F.num(a.tokens, 4)} ${sym}` : `≈ ${F.money(a.usd)}`;
+    el.innerHTML = t;
+  }
+
   function updateTradeLabels() {
-    const c = S.coin; if (!c || !F.$("#unit")) return;
-    const buy = S.mode === "buy";
-    F.$("#unit").innerHTML = buy ? `<img src="${F.SOL_ICON}" alt="">SOL` : `<img src="${F.img(c.image, c.mint)}" alt="">${F.esc(c.symbol)}`;
-    F.$("#quick").innerHTML = buy ? CFG.quickBuys.map((q) => `<button data-q="${q}">${q} SOL</button>`).join("") : [25, 50, 75, 100].map((q) => `<button data-q="${q}">${q === 100 ? "Max" : q + "%"}</button>`).join("");
-    F.$("#balLabel").textContent = buy ? "SOL balance" : `${c.symbol} balance`;
-    F.$("#balVal").textContent = !F.wallet.connected ? "—" : buy ? (S.sol != null ? S.sol.toFixed(4) + " SOL" : "…") : S.bal ? F.num(S.bal.amount) + " " + c.symbol : "…";
+    const c = S.coin; if (!c || !F.$("#unitsw")) return;
+    const buy = S.mode === "buy", paper = S.paper, signed = !!F.auth?.profile;
+    const tp = F.$("#trade");
+    tp.classList.toggle("paper-on", paper);
+    const sw = F.$("#pmsw"); sw.setAttribute("aria-checked", String(paper)); sw.classList.toggle("on", paper);
+    F.$("#slipbox").hidden = paper; F.$("#tnote-live").hidden = paper; F.$("#tnote-paper").hidden = !paper;
+    // unit switch
+    const coinU = buy ? { k: "sol", img: F.SOL_ICON, t: "SOL" } : { k: "coin", img: F.img(c.image, c.mint), t: F.esc(c.symbol) };
+    F.$("#unitsw").innerHTML = `<button data-u="${coinU.k}" class="${unitNow() === coinU.k ? "on" : ""}" aria-pressed="${unitNow() === coinU.k}"><img src="${coinU.img}" alt="">${coinU.t}</button><button data-u="usd" class="${isUsd() ? "on" : ""}" aria-pressed="${isUsd()}">USD</button>`;
+    // quick picks
+    let q;
+    if (!buy) q = [25, 50, 75, 100].map((v) => `<button data-q="${v}">${v === 100 ? "Max" : v + "%"}</button>`).join("");
+    else if (paper) q = (isUsd() ? PAPER_QUICK.map((v) => `<button data-q="${v}">$${v}</button>`) : [0.05, 0.1, 0.25].map((v) => `<button data-q="${v}">${v} SOL</button>`)).join("") + `<button data-q="max">Max</button>`;
+    else q = (isUsd() ? LIVE_USD_QUICK.map((v) => `<button data-q="${v}">$${v}</button>`) : CFG.quickBuys.map((v) => `<button data-q="${v}">${v} SOL</button>`)).join("");
+    F.$("#quick").innerHTML = q;
+    // balance
+    const px = livePx();
+    if (paper) {
+      F.$("#balLabel").textContent = buy ? "Paper cash" : `Paper ${c.symbol}`;
+      const held = pHeld();
+      F.$("#balVal").innerHTML = !signed ? "—" : !S.pacc ? "…" : buy ? F.money(+S.pacc.balance) : `${F.num(held)} ${F.esc(c.symbol)}${held && px ? ` <span class="muted">· ${F.money(held * px)}</span>` : ""}`;
+    } else {
+      F.$("#balLabel").textContent = buy ? "SOL balance" : `${c.symbol} balance`;
+      F.$("#balVal").innerHTML = !F.wallet.connected ? "—" : buy
+        ? (S.sol != null ? `${S.sol.toFixed(4)} SOL${S.solUsd ? ` <span class="muted">· ${F.money(S.sol * S.solUsd)}</span>` : ""}` : "…")
+        : S.bal ? `${F.num(S.bal.amount)} ${F.esc(c.symbol)}${S.bal.amount && px ? ` <span class="muted">· ${F.money(S.bal.amount * px)}</span>` : ""}` : "…";
+    }
+    // main button
     const go = F.$("#go");
     go.className = "btn " + (buy ? "btn-buy" : "btn-danger");
-    go.textContent = !F.wallet.connected ? "Connect wallet" : `${buy ? "Buy" : "Sell"} $${c.symbol}`;
+    if (paper) go.textContent = !signed ? "Sign in to paper trade" : `Paper ${buy ? "buy" : "sell"} $${c.symbol}`;
+    else go.textContent = !F.wallet.connected ? "Connect wallet" : `${buy ? "Buy" : "Sell"} $${c.symbol}`;
     go.disabled = false;
+    renderConv();
   }
 
   let qTimer, qSeq = 0, qRefresh;
-  function amountRaw() {
-    const v = F.$("#amt").value.trim();
-    if (!v || !(parseFloat(v) > 0)) return null;
-    if (S.mode === "sell" && S.maxRaw) return S.maxRaw;
-    const dec = S.mode === "buy" ? 9 : S.decimals ?? 6;
-    const [i, f = ""] = v.split(".");
+  const toRaw = (n, dec) => {
+    if (!(n > 0)) return null;
+    const s = n.toFixed(Math.min(dec, 20));
+    const [i, f = ""] = s.split(".");
     return (BigInt(i || "0") * 10n ** BigInt(dec) + BigInt((f + "0".repeat(dec)).slice(0, dec) || "0")).toString();
+  };
+  function amountRaw() {
+    const a = amountIn(); if (!a) return null;
+    if (S.mode === "sell" && S.maxRaw) return S.maxRaw;
+    if (S.mode === "buy") return a.sol != null ? toRaw(a.sol, 9) : null;
+    if (a.tokens == null) return null;
+    let raw = toRaw(a.tokens, S.decimals ?? 6);
+    if (raw && S.bal?.raw && BigInt(raw) > BigInt(S.bal.raw) && isUsd()) raw = S.bal.raw; // typed $ a hair over the holding
+    return raw;
   }
   function queueQuote(delay = 400) {
     clearTimeout(qTimer); clearInterval(qRefresh);
+    if (S.paper) { renderQuote(); return; }
     qTimer = setTimeout(getQuote, delay);
   }
   async function getQuote() {
-    const raw = amountRaw();
-    if (!raw || raw === "0") { S.quote = null; S.quoteErr = null; renderQuote(); return; }
+    if (S.paper) return;
     if (S.mode === "sell" && S.decimals == null) await loadInfo();
+    const raw = amountRaw();
+    if (!raw || raw === "0") { S.quote = null; S.quoteErr = isUsd() && amountIn() && !S.solUsd ? "SOL price unavailable, switch to SOL." : null; renderQuote(); return; }
     const seq = ++qSeq;
     S.quoting = true; renderQuote();
     try {
@@ -615,21 +733,30 @@
     }
     S.quoting = false; renderQuote();
     clearInterval(qRefresh);
-    qRefresh = setInterval(() => { if (!document.hidden && !S.sending) getQuote(); }, 15000);
+    qRefresh = setInterval(() => { if (!document.hidden && !S.sending && !S.paper) getQuote(); }, 15000);
   }
   function renderQuote() {
     const el = F.$("#qinfo"); if (!el) return;
     const c = S.coin;
+    if (S.paper) {
+      const a = amountIn(); if (!a || !c) { el.innerHTML = ""; return; }
+      const px = livePx();
+      el.innerHTML = S.mode === "buy"
+        ? `<div class="trade-row"><span>You get ≈</span><b>${F.num(a.usd != null && px ? a.usd / px : null, 4)} ${F.esc(c.symbol)}</b></div><div class="trade-row"><span>Live price</span><b>${F.price(px)}</b></div>`
+        : `<div class="trade-row"><span>You get ≈</span><b>${F.money(a.usd)}</b></div><div class="trade-row"><span>Live price</span><b>${F.price(px)}</b></div>`;
+      return;
+    }
     if (S.quoteErr) { el.innerHTML = `<p class="down" style="font-size:13px;margin:6px 0">${F.esc(S.quoteErr)}</p>`; return; }
     if (!S.quote) { el.innerHTML = S.quoting ? `<p class="muted" style="font-size:13px">Finding best price…</p>` : ""; return; }
     const q = S.quote, buy = S.mode === "buy";
     const outDec = buy ? S.decimals ?? 6 : 9;
     const out = Number(q.outAmount) / 10 ** outDec, min = Number(q.otherAmountThreshold) / 10 ** outDec;
+    const usdOf = (n) => { const v = buy ? n * livePx() : S.solUsd ? n * S.solUsd : null; return v ? ` <span class="muted">· ${F.money(v)}</span>` : ""; };
     const impact = Number(q.priceImpactPct) * 100;
     const route = [...new Set((q.routePlan || []).map((r) => r.swapInfo?.label).filter(Boolean))].join(" → ");
     const sym = buy ? c.symbol : "SOL";
     el.innerHTML = `
-      <div class="trade-row"><span>You receive ≈</span><b>${F.num(out, 4)} ${F.esc(sym)}</b></div>
+      <div class="trade-row"><span>You receive ≈</span><b>${F.num(out, 4)} ${F.esc(sym)}${usdOf(out)}</b></div>
       <div class="trade-row"><span>Minimum received</span><b>${F.num(min, 4)} ${F.esc(sym)}</b></div>
       <div class="trade-row"><span>Price impact</span><b class="${impact > 5 ? "down" : ""}">${impact < 0.01 ? "<0.01" : impact.toFixed(2)}%</b></div>
       ${Number(q.platformFee?.feeBps) > 0 ? `<div class="trade-row"><span>${F.esc(CFG.siteName)} fee (${Number(q.platformFee.feeBps) / 100}%)</span><b>≈ ${F.num(((buy ? Number(q.inAmount) : Number(q.outAmount)) / 1e9) * Number(q.platformFee.feeBps) / 1e4, 5)} SOL</b></div>` : ""}
@@ -637,11 +764,39 @@
       ${impact > 10 ? `<p class="down" style="font-size:12px;margin:4px 0">${F.ic("warn")} High price impact — you'll lose a large part of this trade to slippage.</p>` : ""}`;
   }
 
+  async function paperExecute() {
+    if (!F.auth?.profile) return F.auth?.signIn ? F.auth.signIn() : F.toast("Sign in first", "", "warn");
+    if (S.sending) return;
+    const a = amountIn(); if (!a) return F.toast("Enter an amount", "", "warn");
+    const buy = S.mode === "buy", go = F.$("#go");
+    let usd = null, tokens = null;
+    if (buy) {
+      usd = S.pAll != null ? S.pAll : a.usd;
+      if (usd == null) return F.toast("SOL price unavailable", "Switch the amount to USD.", "warn");
+      if (S.pacc && usd > +S.pacc.balance + 0.005) return F.toast("Not enough paper cash", `You have ${F.money(+S.pacc.balance)}.`, "warn");
+      usd = Math.min(usd, S.pacc ? +S.pacc.balance : usd);
+    } else {
+      tokens = S.pAll != null ? S.pAll : a.tokens;
+      if (!(tokens > 0)) return F.toast("Enter an amount", "", "warn");
+      if (tokens > pHeld() * 1.001) return F.toast("Not enough paper coins", `You hold ${F.num(pHeld())} $${F.esc(S.coin.symbol)}.`, "warn");
+    }
+    S.sending = true; go.disabled = true; go.textContent = "Filling…";
+    try {
+      const r = await F.paper.trade(mint, buy ? "buy" : "sell", { usd, tokens, symbol: S.coin.symbol });
+      F.toast(buy ? `Paper bought $${F.esc(r.symbol || S.coin.symbol)}` : `Paper sold $${F.esc(r.symbol || S.coin.symbol)}`,
+        `${F.num(+r.tokens)} for ${F.money(+r.usd)} at ${F.price(+r.price_usd)}. Paper cash ${F.money(+r.balance)}`);
+      clearAmt(); renderQuote();
+      await loadPaper();
+    } catch (e) { F.toast("Paper trade not done", F.esc(e.message || String(e)), "warn"); }
+    finally { S.sending = false; updateTradeLabels(); }
+  }
+
   async function execute() {
     if (!F.wallet.connected) return F.openWalletModal();
     if (S.sending) return;
+    if (S.mode === "sell" && S.decimals == null) await loadInfo();
     const raw = amountRaw();
-    if (!raw) return F.toast("Enter an amount", "", "warn");
+    if (!raw) return F.toast("Enter an amount", isUsd() && amountIn() ? "Couldn't price that in USD right now — switch to SOL or the coin." : "", "warn");
     const buy = S.mode === "buy";
     if (buy && riskGate(execute)) return;
     if (buy && S.sol != null && Number(raw) / 1e9 > S.sol - 0.005) return F.toast("Not enough SOL", "Keep a little SOL (≈0.005) for network fees.", "warn");
@@ -662,7 +817,7 @@
       if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>`);
       else if (res.ok === false) F.toast("Transaction failed", `Usually caused by price moving past your slippage. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Details</a>`, "err");
       else F.toast("Transaction submitted", `Couldn't confirm yet — check <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>.`, "warn");
-      F.$("#amt").value = ""; S.quote = null; S.maxRaw = null; renderQuote();
+      clearAmt(); renderQuote(); renderConv();
       setTimeout(loadBalances, 1500); setTimeout(loadTrades, 3000);
     } catch (e) {
       F.toast("Trade not completed", F.esc(e.message || String(e)), "err");
@@ -685,15 +840,38 @@
   }
   function renderPos() {
     const el = F.$("#pos"), c = S.coin;
+    if (S.paper) return renderPaperPos();
     if (!F.wallet.connected) { el.innerHTML = `<h3>Your position</h3><p class="muted" style="margin:0">Connect your wallet to see your balance.</p>`; return; }
     if (!S.bal) { el.innerHTML = `<h3>Your position</h3><p class="muted" style="margin:0">Loading…</p>`; return; }
-    const val = S.bal.amount * (c?.priceUsd || 0);
+    const val = S.bal.amount * (livePx() || 0);
     el.innerHTML = `<h3>Your position</h3>
       <div class="trade-row"><span>Holding</span><b>${F.num(S.bal.amount)} ${F.esc(c?.symbol || "")}</b></div>
       <div class="trade-row"><span>Value</span><b>${F.usd(val)}</b></div>
-      <div class="trade-row"><span>SOL balance</span><b>${S.sol != null ? S.sol.toFixed(4) : "—"} SOL</b></div>
+      <div class="trade-row"><span>SOL balance</span><b>${S.sol != null ? S.sol.toFixed(4) : "—"} SOL${S.sol != null && S.solUsd ? ` <span class="muted">· ${F.money(S.sol * S.solUsd)}</span>` : ""}</b></div>
       <div id="pospnl"></div>`;
     renderPosPnl();
+  }
+  function renderPaperPos() {
+    const el = F.$("#pos"), c = S.coin || {};
+    if (!F.auth?.profile) { el.innerHTML = `<h3>${F.ic("sparkle")} Paper position</h3><p class="muted" style="margin:0 0 10px">Sign in to practise with $100 of paper money.</p><button class="btn btn-ghost" style="width:100%" id="pp-in">Sign in</button>`; F.$("#pp-in").onclick = () => F.auth?.signIn?.(); return; }
+    if (!S.pacc) { el.innerHTML = `<h3>${F.ic("sparkle")} Paper position</h3><p class="muted" style="margin:0">Loading…</p>`; return; }
+    const p = pPos(), held = pHeld(), px = livePx();
+    const avg = p && +p.buy_tokens > 0 ? +p.buy_usd / +p.buy_tokens : 0;
+    const val = held * px, unreal = held > 0 && px ? val - avg * held : 0;
+    const realized = p && +p.sell_tokens > 0 ? +p.sell_usd - +p.sell_tokens * avg : 0;
+    const total = unreal + realized, spent = p ? +p.buy_usd : 0, pct = spent ? (total / spent) * 100 : 0;
+    el.innerHTML = `<h3>${F.ic("sparkle")} Paper position</h3>
+      ${p ? `<div class="trade-row"><span>Holding</span><b>${F.num(held)} ${F.esc(c.symbol || "")}</b></div>
+      <div class="trade-row"><span>Value</span><b>${F.money(val)}</b></div>
+      <div class="trade-row"><span>Profit / loss</span><b class="${total >= 0 ? "up" : "down"}">${total >= 0 ? "+" : ""}${F.money(total)} <span style="font-weight:500">(${F.fmtPct(pct)})</span></b></div>`
+        : `<p class="muted" style="margin:0 0 6px;font-size:13px">No paper trades on $${F.esc(c.symbol || "")} yet.</p>`}
+      <div class="trade-row"><span>Paper cash</span><b>${F.money(+S.pacc.balance)}</b></div>
+      <div class="pp-foot"><a href="leaderboard.html?tab=paper">Paper leaderboard</a><button class="linkish" id="pp-reset">Reset to $100</button></div>`;
+    F.$("#pp-reset").onclick = async (e) => {
+      const b = e.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to reset"; return; }
+      try { await F.paper.reset(); F.toast("Paper account reset", "You have $100 of paper money again."); loadPaper(); } catch (er) { F.toast("Couldn't reset", F.esc(er.message), "warn"); }
+    };
   }
   /* PnL for this coin from verified FLOW trades */
   let posPnl = null, posPnlAt = 0;
@@ -722,6 +900,7 @@
   }
   document.addEventListener("flow:trade", () => setTimeout(() => renderPosPnl(true), 500));
   document.addEventListener("flow:wallet", loadBalances);
+  document.addEventListener("flow:auth", () => { if (S.paper) loadPaper(); else updateTradeLabels(); });
 
   /* mobile buy/sell bar */
   const mbar = F.h(`<div class="mbar"><button class="btn btn-buy" data-mb="buy">Buy</button><button class="btn btn-danger" data-mb="sell">Sell</button></div>`);
@@ -732,12 +911,15 @@
   (async () => {
     await loadCoin();
     loadChart(true); loadTrades(); loadInfo(); loadBalances(); renderPos();
+    refreshSol().then(() => { updateTradeLabels(); renderPos(); });
+    if (S.paper) loadPaper();
     if (F.mountRoom) F.mountRoom(F.$("#room"), mint, S.coin?.symbol);
     F.$$("#subtabs button").forEach((x) => x.classList.toggle("active", x.dataset.t === S.tab));
     if (S.tab === "comments") renderComments(); else renderTrades();
     if (F.coinThreadCount) F.coinThreadCount(mint).then((n) => { const e = F.$("#ccount"); if (e && n) e.textContent = n > 999 ? "999+" : n; });
   })();
-  setInterval(() => { if (!document.hidden) { loadCoin(); } }, 12000);
+  setInterval(() => { if (!document.hidden) { loadCoin(); if (S.paper) renderPaperPos(); } }, 12000);
+  setInterval(() => { if (!document.hidden) refreshSol(); }, 60000);
   setInterval(() => { if (!document.hidden) loadChart(false); }, 10000);
   setInterval(() => { if (!document.hidden && S.tab === "trades") loadTrades(); }, 20000);
 })();

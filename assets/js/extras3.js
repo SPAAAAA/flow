@@ -1,4 +1,4 @@
-/* FLOW extras 3: live trade feed, chart clips. */
+/* FLOW extras 3: paper mode ($100 practice money), live trade feed, chart clips. */
 (function () {
   const F = window.FLOW;
   if (!F) return;
@@ -6,6 +6,47 @@
   const err = (e) => F.toast("Couldn't do that", F.esc(e?.message || String(e)), "warn");
   const PROF = "user:profiles(id,wallet,name,avatar_url)";
   const solTxt = (v, d = 3) => (v == null || isNaN(v) ? "—" : `${(+v).toFixed(Math.abs(v) < 1 ? Math.min(4, d + 1) : d)} SOL`);
+
+  /* =====================================================================
+     PAPER MODE — the coin page trade box switches into it (coin.js).
+     Balance is in USD, every member starts with $100, prices are read by the server.
+     ===================================================================== */
+  F.paper = {
+    START: 100,
+    on: () => !!F.store.get("paperMode", false),
+    set: (v) => { F.store.set("paperMode", !!v); document.dispatchEvent(new CustomEvent("flow:papermode", { detail: !!v })); },
+    me: async () => { const { data, error } = await F.sb.rpc("paper_me", {}); if (error) throw error; return data; },
+    trade: async (mint, side, { usd = null, tokens = null, symbol = null } = {}) => {
+      const { data, error } = await F.sb.rpc("paper_trade", { m: mint, side, usd, tokens, sym: symbol });
+      if (error) throw error;
+      document.dispatchEvent(new CustomEvent("flow:paper", { detail: data }));
+      return data;
+    },
+    reset: async () => { const { error } = await F.sb.rpc("paper_reset"); if (error) throw error; document.dispatchEvent(new CustomEvent("flow:paper")); },
+  };
+  const money = (v) => (v == null || isNaN(v) ? "—" : (v < 0 ? "-$" : "$") + Math.abs(+v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  F.money = money;
+
+  // paper leaderboard (leaderboard.js)
+  F.renderPaperBoard = async (body, setSub) => {
+    setSub && setSub("Best paper traders: realized profit from $100 of practice money at live prices. Reset any time to start over.");
+    body.innerHTML = `<div class="skeleton" style="height:300px"></div>`;
+    if (!F.sb) { body.innerHTML = `<div class="empty-state"><b>Paper trading is offline</b>Try again in a minute.</div>`; return; }
+    const { data, error } = await F.sb.rpc("paper_board", { lim: 50 });
+    if (error) { body.innerHTML = `<div class="empty-state"><b>Couldn't load</b>${F.esc(error.message)}</div>`; return; }
+    const rows = data || [];
+    if (!rows.length) { body.innerHTML = `<div class="empty-state"><b>No paper traders yet</b>Open any coin, switch on Paper mode in the trade box and practise with $100.</div>`; return; }
+    const ids = rows.map((r) => r.user_id);
+    const { data: ps } = await F.sb.from("profiles").select("id,wallet,name,avatar_url").in("id", ids);
+    const P = new Map((ps || []).map((p) => [p.id, p]));
+    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th class="num">Profit</th><th class="num">Paper cash</th><th class="num">Volume</th><th class="num">Trades</th><th class="num">Winning coins</th></tr></thead><tbody>
+      ${rows.map((r, i) => { const p = P.get(r.user_id) || {}; return `<tr data-href="profile.html?a=${F.esc(p.wallet || "")}" style="cursor:pointer"><td class="rank-num">${F.medal ? F.medal(i) : i + 1}</td>
+        <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
+        <td class="num"><b class="${r.pnl >= 0 ? "up" : "down"}">${r.pnl >= 0 ? "+" : ""}${money(+r.pnl)}</b></td><td class="num">${money(+r.balance)}</td>
+        <td class="num">${money(+r.volume)}</td><td class="num">${r.trades}</td><td class="num">${r.wins}/${r.coins}</td></tr>`; }).join("")}
+      </tbody></table></div><p class="note">Paper trades use real live prices, read by the server. Profit counts sold coins at the average buy price since each member's last reset.</p>`;
+    body.onclick = (e) => { const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.dataset.href; };
+  };
 
   /* =====================================================================
      LIVE TRADE FEED (home page)
