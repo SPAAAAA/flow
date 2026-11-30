@@ -48,6 +48,222 @@
     body.onclick = (e) => { const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.dataset.href; };
   };
 
+
+  /* =====================================================================
+     TRADE CARDS — one card per coin you've sold (all or part of), real or paper.
+     Kept on the member's profile (PnL tab), never pops up after a trade.
+     Background: random FLOW picture per card, a picked FLOW picture, or the
+     member's own picture / GIF (profiles.card_bg).
+     ===================================================================== */
+  const CARD_BGS = [1, 2, 3, 4, 5, 6].map((i) => `assets/img/cards/bg${i}.jpg`);
+  F.CARD_BGS = CARD_BGS;
+  const hashOf = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  // which background a card shows. shuffle = extra offset from the "Shuffle" button
+  F.cardBg = (owner, key, shuffle = 0) => {
+    const v = owner?.card_bg;
+    if (v && /^https:\/\//.test(v)) return v;
+    const m = /^preset:(\d)$/.exec(v || "");
+    if (m && !shuffle) return CARD_BGS[(+m[1] - 1) % CARD_BGS.length];
+    return CARD_BGS[(hashOf(key) + shuffle) % CARD_BGS.length];
+  };
+
+  /* build the numbers for a card. kind "real" (SOL amounts) or "paper" (USD amounts) */
+  F.cardFromReal = (r, solUsd) => {
+    const matched = Math.min(r.st, r.bt), sold = r.st ? r.ss * (matched / r.st) : 0;
+    const bought = (matched + r.open) * r.avg, holding = r.open > 0 && r.openVal != null ? r.openVal : 0;
+    const c = r.coin || {};
+    return { kind: "real", key: "r" + r.mint, mint: r.mint, symbol: c.symbol || r.symbol || "COIN", name: c.name || "", image: c.image, base: "sol", solUsd,
+      bought, sold, holding, profit: sold + holding - bought, closed: !(r.open > 0) };
+  };
+  F.cardFromPaper = (p, priceUsd) => {
+    const held = Math.max(0, +p.held || 0), bought = +p.buy_usd || 0, sold = +p.sell_usd || 0;
+    const holding = held > 0 && priceUsd ? held * priceUsd : 0;
+    return { kind: "paper", key: "p" + p.mint, mint: p.mint, symbol: p.coin?.symbol || p.symbol || "COIN", name: p.coin?.name || "", image: p.coin?.image || p.image, base: "usd",
+      bought, sold, holding, profit: sold + holding - bought, closed: held <= 0 || holding < 0.01 };
+  };
+  const cardMoney = (d, v, unit) => {
+    if (unit === "sol" && d.base === "sol") { const a = Math.abs(v); return `${v < 0 ? "-" : ""}${a >= 100 ? a.toFixed(1) : a >= 0.01 || a === 0 ? a.toFixed(3) : a.toFixed(5)} SOL`; }
+    const usd = d.base === "sol" ? (d.solUsd ? v * d.solUsd : null) : v;
+    return usd == null ? "—" : F.money(usd);
+  };
+  const signed = (s, v) => (v > 0 ? "+" + s : v < 0 ? s.replace(/^-?/, "-") : s);
+  const pctOf = (d) => (d.bought > 0 ? (d.profit / d.bought) * 100 : 0);
+  const pctTxt = (d) => { const v = pctOf(d); return `${v >= 0 ? "+" : "-"}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`; };
+  const cardRows = (d, unit) => [
+    ["BOUGHT", cardMoney(d, d.bought, unit)],
+    ["SOLD", cardMoney(d, d.sold, unit)],
+    ...(d.holding > 0.000001 ? [["HOLDING", cardMoney(d, d.holding, unit)]] : []),
+    ["PROFIT", signed(cardMoney(d, d.profit, unit), d.profit), d.profit >= 0 ? "up" : "down"],
+  ];
+
+  /* the card as HTML (thumbnails + preview; GIF backgrounds move here) */
+  F.cardHtml = (d, o = {}) => {
+    const unit = o.unit || "usd", up = d.profit >= 0, sym = F.esc(String(d.symbol).toUpperCase().slice(0, 14));
+    return `<div class="tcard ${o.thumb ? "thumb" : ""}">
+      <img class="tc-bg" src="${F.esc(o.bg)}" alt="" crossorigin="anonymous" loading="lazy">
+      <div class="tc-shade"></div>
+      <div class="tc-body">
+        <div class="tc-sym" style="font-size:${sym.length > 8 ? (80 / sym.length).toFixed(2) : 10}cqw">${sym}</div>
+        <div class="tc-chip ${up ? "up" : "down"}"><img src="${F.SOL_ICON}" alt="">${F.esc(signed(cardMoney(d, d.profit, unit), d.profit))}</div>
+        <div class="tc-pct">${pctTxt(d)}</div>
+        <div class="tc-rows">${cardRows(d, unit).map((r) => `<span>${r[0]}</span><b class="${r[2] || ""}">${F.esc(r[1])}</b>`).join("")}</div>
+      </div>
+      <div class="tc-foot"><span class="tc-brand"><img src="assets/img/favicon.svg" alt="">${F.esc(F.cfg.siteName)}${d.kind === "paper" ? '<i class="tc-paper">PAPER</i>' : ""}${!d.closed ? '<i class="tc-open">STILL HOLDING</i>' : ""}</span><span class="tc-who">${F.esc(o.who || "")}</span></div>
+    </div>`;
+  };
+
+  /* the same card drawn on a canvas, 1080 x 1350, for saving / sharing */
+  const imgOf = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  F.cardCanvas = async (d, o = {}) => {
+    const W = 1080, H = 1350, u = W / 100, unit = o.unit || "usd";
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    try { await document.fonts.load(`400 40px "IBM Plex Sans"`); await document.fonts.load(`700 40px "IBM Plex Sans"`); } catch {}
+    const FONT = `"IBM Plex Sans", system-ui, sans-serif`;
+    x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+    const [bg, sol, logo] = await Promise.all([imgOf(o.bg), imgOf(F.SOL_ICON), imgOf("assets/img/favicon.svg")]);
+    if (bg) { const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), bw = bg.naturalWidth * s, bh = bg.naturalHeight * s; x.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh); }
+    let g = x.createLinearGradient(0, 0, W * 0.75, 0); g.addColorStop(0, "rgba(0,0,0,.72)"); g.addColorStop(0.55, "rgba(0,0,0,.35)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    g = x.createLinearGradient(0, H * 0.82, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.75)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const L = 6 * u, up = d.profit >= 0;
+    x.textBaseline = "alphabetic"; x.fillStyle = "#fff";
+    // symbol
+    const sym = String(d.symbol).toUpperCase().slice(0, 14);
+    x.font = `400 ${(sym.length > 8 ? 80 / sym.length : 10) * u}px ${FONT}`; x.fillText(sym, L, 47 * u);
+    // chip
+    const chipTxt = signed(cardMoney(d, d.profit, unit), d.profit);
+    x.font = `700 ${3.3 * u}px ${FONT}`;
+    const tw = x.measureText(chipTxt).width, ch = 5.4 * u, cw = tw + 7.6 * u, cy = 50 * u;
+    x.fillStyle = up ? "#86e8cf" : "#ff9aa9"; x.fillRect(L, cy, cw, ch);
+    if (sol) x.drawImage(sol, L + 1.3 * u, cy + 1.35 * u, 2.7 * u, 2.7 * u);
+    x.fillStyle = up ? "#062118" : "#2a0710"; x.fillText(chipTxt, L + 5.1 * u, cy + 3.95 * u);
+    // percent
+    x.fillStyle = "#fff"; x.font = `400 ${6.6 * u}px ${FONT}`; x.fillText(pctTxt(d), L, 66 * u);
+    // rows
+    let y = 79 * u;
+    for (const r of cardRows(d, unit)) {
+      x.font = `400 ${3.7 * u}px ${FONT}`; x.fillStyle = "#fff"; x.fillText(r[0], L, y);
+      x.fillStyle = r[2] === "up" ? "#5fd08a" : r[2] === "down" ? "#ff6b80" : "#fff"; x.fillText(r[1], 29 * u, y);
+      y += 6.6 * u;
+    }
+    // footer
+    const fy = 119 * u;
+    if (logo) x.drawImage(logo, L, fy - 3.4 * u, 4 * u, 4 * u);
+    x.fillStyle = "#fff"; x.font = `700 ${3.3 * u}px ${FONT}`; x.fillText(F.cfg.siteName, L + 5.2 * u, fy);
+    let fx = L + 5.2 * u + x.measureText(F.cfg.siteName).width + 2 * u;
+    const tag = (t, col) => { x.font = `700 ${2.2 * u}px ${FONT}`; const w = x.measureText(t).width + 2.4 * u; x.strokeStyle = col; x.lineWidth = 0.25 * u; x.strokeRect(fx, fy - 3 * u, w, 3.8 * u); x.fillStyle = col; x.fillText(t, fx + 1.2 * u, fy - 0.3 * u); fx += w + 1.4 * u; };
+    if (d.kind === "paper") tag("PAPER", "#ffb547");
+    if (!d.closed) tag("STILL HOLDING", "rgba(255,255,255,.75)");
+    if (o.who) { x.font = `500 ${2.9 * u}px ${FONT}`; x.fillStyle = "rgba(255,255,255,.8)"; x.textAlign = "right"; x.fillText(o.who, W - L, fy); x.textAlign = "left"; }
+    return cv;
+  };
+
+  /* upload the member's own background (picture or GIF) */
+  async function uploadCardBg(file) {
+    const me = F.auth?.profile; if (!me) throw new Error("Sign in first");
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) throw new Error("Pick a PNG, JPG, WEBP or GIF");
+    let blob = file, ext = "gif";
+    if (file.type === "image/gif") { if (file.size > 4 * 1024 * 1024) throw new Error("GIFs can be up to 4 MB"); }
+    else { blob = await F.resizeCover(file, 1080, 1350, 0.86); ext = "webp"; }
+    const path = `${me.id}/cardbg-${Date.now()}.${ext}`;
+    const { error } = await F.sb.storage.from("avatars").upload(path, blob, { contentType: ext === "gif" ? "image/gif" : "image/webp", upsert: false, cacheControl: "31536000" });
+    if (error) throw new Error(error.message);
+    return F.sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+  }
+  async function saveCardBg(v) {
+    const { data, error } = await F.sb.from("profiles").update({ card_bg: v }).eq("id", F.auth.profile.id).select().single();
+    if (error) throw new Error(error.message);
+    F.auth.profile = data; F.profiles.remember(data);
+    document.dispatchEvent(new CustomEvent("flow:cardbg", { detail: v }));
+    return data;
+  }
+
+  /* full-size card with controls. owner = profile whose card this is */
+  F.openTradeCard = (d, owner) => {
+    const mine = !!(F.auth?.profile && owner && F.auth.profile.id === owner.id);
+    const who = owner ? "@" + String(owner.name || F.short(owner.wallet)).replace(/\s+/g, "_") : "";
+    const S = { unit: "usd", shuffle: 0, owner: { ...owner }, busy: false };
+    const m = F.h(`<div class="modal-bg"><div class="modal tcm" role="dialog" aria-label="Trade card">
+      <button class="tcm-x" data-x aria-label="Close">×</button>
+      <div class="tcm-card" id="tcm-card"></div>
+      <div class="tcm-side">
+        <h3 style="margin:0 0 2px">$${F.esc(d.symbol)} trade card</h3>
+        <p class="muted" style="margin:0 0 14px;font-size:13px">${d.kind === "paper" ? "Paper trade" : "Real trade on " + F.esc(F.cfg.siteName)}${d.closed ? "" : " · still holding part of it"}</p>
+        ${d.base === "sol" ? `<div class="tcm-lbl">Show amounts in</div><div class="tf-group tcm-unit" id="tcm-unit"><button data-u="usd">USD</button><button data-u="sol">SOL</button></div>` : ""}
+        <div class="tcm-lbl">Background</div>
+        <div class="tcm-bgs" id="tcm-bgs"></div>
+        ${mine ? `<label class="btn btn-ghost btn-sm tcm-up">Use my own picture or GIF<input type="file" id="tcm-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+          <p class="note" style="margin:6px 0 0">Your choice is used on all your cards, also when others look at them.</p>` : ""}
+        <div class="tcm-acts"><button class="btn btn-primary" id="tcm-save">Save image</button>${navigator.share ? `<button class="btn btn-ghost" id="tcm-share">${F.icons.share}Share</button>` : ""}</div>
+      </div></div></div>`);
+    const close = () => { m.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc);
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-x]")) close(); });
+    document.body.appendChild(m);
+    const bgNow = () => F.cardBg(S.owner, d.key, S.shuffle);
+    const draw = () => {
+      F.$("#tcm-card", m).innerHTML = F.cardHtml(d, { bg: bgNow(), unit: S.unit, who });
+      F.$$("#tcm-unit button", m).forEach((b) => b.classList.toggle("active", b.dataset.u === S.unit));
+      const v = S.owner.card_bg || "";
+      const tiles = [
+        `<button data-bg="random" class="tcm-rand ${!v && !S.shuffle ? "on" : ""}" title="${mine ? "A random picture on every card" : "Shuffle"}"><span>${mine ? "Random" : "Shuffle"}</span></button>`,
+        ...CARD_BGS.map((src, i) => `<button data-bg="preset:${i + 1}" class="${(S.shuffle ? bgNow() === src : v === "preset:" + (i + 1)) ? "on" : ""}" style="background-image:url('${src}')" aria-label="Background ${i + 1}"></button>`),
+        ...(/^https:/.test(v) ? [`<button data-bg="own" class="${S.shuffle ? "" : "on"}" style="background-image:url('${F.esc(v)}')" aria-label="Your picture"></button>`] : []),
+      ];
+      F.$("#tcm-bgs", m).innerHTML = tiles.join("");
+    };
+    draw();
+    const unitBox = F.$("#tcm-unit", m);
+    if (unitBox) unitBox.onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) { S.unit = b.dataset.u; draw(); } };
+    F.$("#tcm-bgs", m).onclick = async (e) => {
+      const b = e.target.closest("[data-bg]"); if (!b || S.busy) return;
+      const v = b.dataset.bg;
+      if (!mine) { // visitors can only look: shuffle / preview the FLOW pictures
+        if (v === "random") S.shuffle = (S.shuffle + 1) % CARD_BGS.length || 1;
+        else if (v.startsWith("preset:")) { const want = CARD_BGS[+v.slice(7) - 1]; for (let k = 1; k <= CARD_BGS.length; k++) if (F.cardBg(S.owner, d.key, k) === want) { S.shuffle = k; break; } }
+        else S.shuffle = 0;
+        return draw();
+      }
+      if (v === "own") { S.shuffle = 0; return draw(); }
+      S.busy = true;
+      try { const p = await saveCardBg(v === "random" ? null : v); S.owner = { ...S.owner, card_bg: p.card_bg }; S.shuffle = 0; draw(); }
+      catch (er) { F.toast("Couldn't change background", F.esc(er.message), "warn"); }
+      finally { S.busy = false; }
+    };
+    const file = F.$("#tcm-file", m);
+    if (file) file.onchange = async () => {
+      const f = file.files[0]; file.value = ""; if (!f) return;
+      S.busy = true; const lab = file.closest("label"); lab.classList.add("loading");
+      try { const url = await uploadCardBg(f); const p = await saveCardBg(url); S.owner = { ...S.owner, card_bg: p.card_bg }; S.shuffle = 0; draw(); F.toast("Background saved", "All your trade cards use it now."); }
+      catch (er) { F.toast("Couldn't upload", F.esc(er.message), "warn"); }
+      finally { S.busy = false; lab.classList.remove("loading"); }
+    };
+    const blobOf = async () => { const cv = await F.cardCanvas(d, { bg: bgNow(), unit: S.unit, who }); return new Promise((r) => cv.toBlob(r, "image/png")); };
+    const fname = `${F.cfg.siteName}-${String(d.symbol).replace(/[^A-Za-z0-9]/g, "")}-${d.kind}.png`;
+    F.$("#tcm-save", m).onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { const blob = await blobOf(); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      catch (er) { F.toast("Couldn't save the image", F.esc(er.message || "This background can't be saved, pick another one."), "warn"); }
+      finally { b.disabled = false; }
+    };
+    const sh = F.$("#tcm-share", m);
+    if (sh) sh.onclick = async () => {
+      try { const blob = await blobOf(); const f = new File([blob], fname, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: `${pctTxt(d)} on $${d.symbol} on ${F.cfg.siteName}` });
+        else await navigator.share({ text: `${pctTxt(d)} on $${d.symbol} on ${F.cfg.siteName}`, url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin.html?c=" + d.mint }); }
+      catch {}
+    };
+  };
+
+  /* gallery of small cards (profile PnL tab) */
+  F.cardGallery = (cards, owner) => {
+    if (!cards.length) return "";
+    const who = owner ? "@" + String(owner.name || F.short(owner.wallet)).replace(/\s+/g, "_") : "";
+    return `<div class="tc-gal">${cards.map((d, i) => `<button class="tc-gi" data-card="${i}" aria-label="Open $${F.esc(d.symbol)} trade card">${F.cardHtml(d, { bg: F.cardBg(owner, d.key), unit: "usd", thumb: true, who })}</button>`).join("")}</div>`;
+  };
+
   /* =====================================================================
      LIVE TRADE FEED (home page)
      ===================================================================== */

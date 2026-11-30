@@ -784,7 +784,7 @@
     try {
       const r = await F.paper.trade(mint, buy ? "buy" : "sell", { usd, tokens, symbol: S.coin.symbol });
       F.toast(buy ? `Paper bought $${F.esc(r.symbol || S.coin.symbol)}` : `Paper sold $${F.esc(r.symbol || S.coin.symbol)}`,
-        `${F.num(+r.tokens)} for ${F.money(+r.usd)} at ${F.price(+r.price_usd)}. Paper cash ${F.money(+r.balance)}`);
+        `${F.num(+r.tokens)} for ${F.money(+r.usd)} at ${F.price(+r.price_usd)}. Paper cash ${F.money(+r.balance)}${buy ? "" : ` · <a href="profile.html?a=${F.auth.profile.wallet}&tab=pnl&pnl=paper">Your trade card</a>`}`);
       clearAmt(); renderQuote();
       await loadPaper();
     } catch (e) { F.toast("Paper trade not done", F.esc(e.message || String(e)), "warn"); }
@@ -814,7 +814,7 @@
       const res = await F.wallet.confirm(sig);
       t.remove();
       if (res.ok !== false && F.logTrade) F.logTrade({ mint, symbol: S.coin.symbol, side: buy ? "buy" : "sell", sol: buy ? Number(q.inAmount) / 1e9 : Number(q.outAmount) / 1e9, signature: sig });
-      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>`);
+      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>${!buy && F.auth?.profile ? ` · <a href="profile.html?a=${F.auth.profile.wallet}&tab=pnl&pnl=real">Your trade card</a>` : ""}`);
       else if (res.ok === false) F.toast("Transaction failed", `Usually caused by price moving past your slippage. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Details</a>`, "err");
       else F.toast("Transaction submitted", `Couldn't confirm yet — check <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>.`, "warn");
       clearAmt(); renderQuote(); renderConv();

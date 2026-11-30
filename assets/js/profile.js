@@ -43,7 +43,7 @@
       <div id="pinvite"></div>
       <div class="kpis" id="kpis">${Array(4).fill('<div class="skeleton" style="height:66px"></div>').join("")}</div>
       <div class="panel">
-        <div class="subtabs" id="tabs"><button data-t="coins" class="active">Coins held</button><button data-t="pnl">PnL</button><button data-t="posts">Posts</button><button data-t="activity">Activity</button></div>
+        <div class="subtabs" id="tabs"><button data-t="coins" class="active">Coins held</button><button data-t="pnl">PnL &amp; cards</button><button data-t="posts">Posts</button><button data-t="activity">Activity</button></div>
         <div id="body"></div>
       </div>`;
     F.$("#cp").onclick = () => F.copy(addr, "Address copied");
@@ -56,6 +56,7 @@
       else if (S.tab === "pnl") renderPnl();
       else loadActivity();
     };
+    if (F.qs("tab") === "pnl") F.$("#tabs [data-t=pnl]").click();
   }
 
   async function load() {
@@ -111,54 +112,105 @@
     F.$("#dust").onchange = (e) => { S.hideDust = e.target.checked; F.store.set("hideDust", S.hideDust); renderCoins(); };
   }
 
-  /* ---------- PnL from verified FLOW trades ---------- */
-  let pnlRows = null;
+  /* ---------- PnL: real (verified FLOW trades) or paper, with trade cards ---------- */
+  let pnlRows = null, paperAcc = null;
+  S.pnlMode = ["real", "paper"].includes(F.qs("pnl")) ? F.qs("pnl") : F.store.get("pnlMode", "real");
+  const pnlSwitch = () => `<div class="pnl-switch"><div class="tf-group" id="pnlmode"><button data-pm="real" class="${S.pnlMode === "real" ? "active" : ""}">Real trades</button><button data-pm="paper" class="${S.pnlMode === "paper" ? "active" : ""}">${F.ic("sparkle")} Paper</button></div><span id="pnl-act"></span></div>`;
+  function wirePnlSwitch() {
+    const box = F.$("#pnlmode"); if (!box) return;
+    box.onclick = (e) => { const x = e.target.closest("[data-pm]"); if (!x || x.dataset.pm === S.pnlMode) return; S.pnlMode = x.dataset.pm; F.store.set("pnlMode", S.pnlMode); renderPnl(); };
+  }
   async function renderPnl() {
     const b = F.$("#body");
     if (!F.pnl || !F.auth.enabled) { b.innerHTML = ""; return; }
     if (!member) { try { member = await F.profiles.byWallet(addr); } catch {} }
     if (!member) { b.innerHTML = `<div class="empty-state"><b>No FLOW trades</b>This wallet hasn't joined ${F.esc(F.cfg.siteName)} yet.</div>`; return; }
+    if (S.pnlMode === "paper") return renderPaperPnl();
     if (!pnlRows) {
-      b.innerHTML = `<div class="skeleton" style="height:200px"></div>`;
+      b.innerHTML = pnlSwitch() + `<div class="skeleton" style="height:200px"></div>`; wirePnlSwitch();
       const hold = S.holdings ? new Map(S.holdings.map((h) => [h.mint, h.amount])) : null;
-      try { pnlRows = await F.pnl(member.id, hold); } catch (e) { b.innerHTML = `<div class="empty-state"><b>Couldn't load PnL</b>${F.esc(e.message)}</div>`; return; }
+      try { pnlRows = await F.pnl(member.id, hold); } catch (e) { b.innerHTML = pnlSwitch() + `<div class="empty-state"><b>Couldn't load PnL</b>${F.esc(e.message)}</div>`; wirePnlSwitch(); return; }
     }
-    if (S.tab !== "pnl") return;
+    if (S.tab !== "pnl" || S.pnlMode !== "real") return;
     const rows = pnlRows, sol = await F.solUsd();
     const me = F.auth.isMe(addr);
-    if (!rows.length) { b.innerHTML = `<div class="empty-state"><b>No trades yet</b>${me ? `Buy or sell any coin on ${F.esc(F.cfg.siteName)} and your profit and loss shows up here.` : `This member hasn't traded on ${F.esc(F.cfg.siteName)} yet.`}</div>`; return; }
+    if (!rows.length) { b.innerHTML = pnlSwitch() + `<div class="empty-state"><b>No trades yet</b>${me ? `Buy or sell any coin on ${F.esc(F.cfg.siteName)} and your profit and loss shows up here.` : `This member hasn't traded on ${F.esc(F.cfg.siteName)} yet.`}</div>`; wirePnlSwitch(); return; }
     const tot = rows.reduce((s, r) => s + r.total, 0), real = rows.reduce((s, r) => s + r.realized, 0), unr = rows.reduce((s, r) => s + r.unreal, 0);
     const spent = rows.reduce((s, r) => s + r.bs, 0);
     const closed = rows.filter((r) => r.st > 0), wins = closed.filter((r) => r.realized > 0).length;
     const usd = (v) => (sol ? `<span class="muted" style="font-size:12px">${v < 0 ? "−" : ""}${F.usd(Math.abs(v * sol))}</span>` : "");
     const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
-    b.innerHTML = `<div class="pnl-tab"><div class="kpis" style="margin-bottom:14px">
+    const cards = closed.map((r) => F.cardFromReal(r, sol));
+    const cardIx = new Map(closed.map((r, i) => [r.mint, i]));
+    b.innerHTML = `<div class="pnl-tab">${pnlSwitch()}<div class="kpis" style="margin-bottom:14px">
         <div class="stat"><div class="l">Total PnL</div><div class="v ${cls(tot)}">${F.fmtSol(tot)} ${usd(tot)}</div></div>
         <div class="stat"><div class="l">Realized</div><div class="v ${cls(real)}">${F.fmtSol(real)}</div></div>
         <div class="stat"><div class="l">Unrealized</div><div class="v ${cls(unr)}">${F.fmtSol(unr)}</div></div>
         <div class="stat"><div class="l">Win rate</div><div class="v">${closed.length ? Math.round((wins / closed.length) * 100) + "%" : "—"} <span class="muted" style="font-size:12px">${wins}/${closed.length} sold</span></div></div>
       </div>
-      ${me ? `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-ghost btn-sm" id="pnl-share-all">${F.icons.share}Share my PnL</button></div>` : ""}
+      ${cards.length ? `<div class="pnl-h">Trade cards</div>${F.cardGallery(cards, member)}` : ""}
       <div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:640px"><thead><tr><th>Coin</th><th class="num">Bought</th><th class="num">Sold</th><th class="num">Holding</th><th class="num">PnL</th><th></th></tr></thead><tbody>
-      ${rows.map((r, i) => { const c = r.coin; return `<tr data-href="coin.html?c=${r.mint}" style="cursor:pointer">
+      ${rows.map((r) => { const c = r.coin; const ci = cardIx.get(r.mint); return `<tr data-href="coin.html?c=${r.mint}" style="cursor:pointer">
         <td><div class="coin-cell"><img src="${F.img(c?.image, r.mint)}" alt=""><div><div class="n">${F.esc(c?.name || r.symbol || F.short(r.mint))}</div><div class="s">$${F.esc(c?.symbol || r.symbol || "")} · ${r.trades} trade${r.trades > 1 ? "s" : ""}</div></div></div></td>
         <td class="num">${r.bs.toFixed(3)} SOL</td><td class="num">${r.ss.toFixed(3)} SOL</td>
         <td class="num">${r.openVal != null && r.open > 0 ? r.openVal.toFixed(3) + " SOL" : "—"}</td>
         <td class="num"><b class="${cls(r.total)}">${F.fmtSol(r.total)}</b><div class="${cls(r.total)}" style="font-size:12px">${F.fmtPct(r.pct)}</div></td>
-        <td class="num">${me ? `<button class="btn btn-ghost btn-sm" data-pshare="${i}" title="Share">${F.icons.share}</button>` : ""}</td></tr>`; }).join("")}
+        <td class="num">${ci != null ? `<button class="btn btn-ghost btn-sm" data-card="${ci}">Card</button>` : ""}</td></tr>`; }).join("")}
       </tbody></table></div>
-      <p class="note">Only trades made on ${F.esc(F.cfg.siteName)} count, and each one is checked on the Solana blockchain. Unrealized PnL uses today's price.</p></div>`;
+      <p class="note">Only trades made on ${F.esc(F.cfg.siteName)} count, and each one is checked on the Solana blockchain. Unrealized PnL and dollar amounts on cards use today's prices.</p></div>`;
+    wirePnlSwitch();
+    if (me) F.$("#pnl-act").innerHTML = `<button class="btn btn-ghost btn-sm" id="pnl-share-all">${F.icons.share}Share my PnL</button>`;
     b.onclick = (e) => {
-      const s = e.target.closest("[data-pshare]");
-      if (s) { e.stopPropagation(); const r = rows[Number(s.dataset.pshare)]; const c = r.coin || {};
-        return F.openShare({ tag: "MY TRADE", big: F.fmtPct(r.pct), up: r.total >= 0, line1: `${F.fmtSol(r.total)} on $${c.symbol || r.symbol}`, line2: `Bought ${r.bs.toFixed(3)} SOL · ${r.ss ? `sold ${r.ss.toFixed(3)} SOL` : "still holding"}`,
-          coin: { image: c.image, symbol: c.symbol || r.symbol, name: c.name }, user: F.shareUser(), url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin.html?c=" + r.mint, text: `${F.fmtPct(r.pct)} on $${c.symbol || r.symbol} on FLOW` }); }
+      const s = e.target.closest("[data-card]");
+      if (s) { e.stopPropagation(); return F.openTradeCard(cards[Number(s.dataset.card)], member); }
     };
     const sa = F.$("#pnl-share-all");
     if (sa) sa.onclick = () => { const best = rows.slice().sort((a, b2) => b2.total - a.total)[0]?.coin;
       F.openShare({ tag: "MY PNL", big: F.fmtSol(tot, 2), up: tot >= 0, line1: `${F.fmtPct(spent ? (tot / spent) * 100 : null)} across ${rows.length} coin${rows.length > 1 ? "s" : ""}`, line2: `Win rate ${closed.length ? Math.round((wins / closed.length) * 100) + "%" : "—"} · verified on-chain`,
         coin: { image: best?.image || member.avatar_url, symbol: "PNL", name: `${F.displayName(member).replace(/<[^>]+>/g, "")} on FLOW` }, user: F.shareUser(), url: location.href.split("#")[0], text: `My FLOW PnL: ${F.fmtSol(tot, 2)}` }); };
   }
+
+  async function renderPaperPnl() {
+    const b = F.$("#body"), me = F.auth.isMe(addr);
+    if (!paperAcc) {
+      b.innerHTML = pnlSwitch() + `<div class="skeleton" style="height:200px"></div>`; wirePnlSwitch();
+      try {
+        const { data, error } = await F.sb.rpc("paper_me", { uid: member.id }); if (error) throw error;
+        const pos = data?.positions || [];
+        const coins = pos.length ? await F.coinsByMint(pos.map((p) => p.mint)) : new Map();
+        pos.forEach((p) => (p.coin = coins.get(p.mint) || null));
+        paperAcc = data || { balance: 100, positions: [] };
+      } catch (e) { b.innerHTML = pnlSwitch() + `<div class="empty-state"><b>Couldn't load paper trades</b>${F.esc(e.message)}</div>`; wirePnlSwitch(); return; }
+    }
+    if (S.tab !== "pnl" || S.pnlMode !== "paper") return;
+    const pos = paperAcc.positions || [];
+    if (!pos.length) { b.innerHTML = pnlSwitch() + `<div class="empty-state"><b>No paper trades</b>${me ? "Open any coin and switch on Paper in the trade box to practise with $100." : "This member hasn't paper traded since their last reset."}</div>`; wirePnlSwitch(); return; }
+    const all = pos.map((p) => ({ p, d: F.cardFromPaper(p, p.coin?.priceUsd) }));
+    const cls = (v) => (v > 0.004 ? "up" : v < -0.004 ? "down" : "");
+    const tot = all.reduce((s, x) => s + x.d.profit, 0), openVal = all.reduce((s, x) => s + x.d.holding, 0);
+    const sold = all.filter((x) => +x.p.sell_tokens > 0), wins = sold.filter((x) => x.d.profit > 0).length;
+    const cards = sold.map((x) => x.d), cardIx = new Map(sold.map((x, i) => [x.p.mint, i]));
+    const sgn = (v) => (v > 0.004 ? "+" : "") + F.money(v);
+    b.innerHTML = `<div class="pnl-tab">${pnlSwitch()}<div class="kpis" style="margin-bottom:14px">
+        <div class="stat"><div class="l">Paper PnL</div><div class="v ${cls(tot)}">${sgn(tot)}</div></div>
+        <div class="stat"><div class="l">Paper cash</div><div class="v">${F.money(+paperAcc.balance)}</div></div>
+        <div class="stat"><div class="l">Open positions</div><div class="v">${F.money(openVal)}</div></div>
+        <div class="stat"><div class="l">Win rate</div><div class="v">${sold.length ? Math.round((wins / sold.length) * 100) + "%" : "—"} <span class="muted" style="font-size:12px">${wins}/${sold.length} sold</span></div></div>
+      </div>
+      ${cards.length ? `<div class="pnl-h">Paper trade cards</div>${F.cardGallery(cards, member)}` : ""}
+      <div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:640px"><thead><tr><th>Coin</th><th class="num">Bought</th><th class="num">Sold</th><th class="num">Holding</th><th class="num">PnL</th><th></th></tr></thead><tbody>
+      ${all.map(({ p, d }) => { const ci = cardIx.get(p.mint); const pct = d.bought ? (d.profit / d.bought) * 100 : null; return `<tr data-href="coin.html?c=${p.mint}" style="cursor:pointer">
+        <td><div class="coin-cell"><img src="${F.img(d.image, p.mint)}" alt=""><div><div class="n">${F.esc(d.name || d.symbol)}</div><div class="s">$${F.esc(d.symbol)} · ${p.trades} trade${p.trades > 1 ? "s" : ""}</div></div></div></td>
+        <td class="num">${F.money(d.bought)}</td><td class="num">${F.money(d.sold)}</td>
+        <td class="num">${d.holding > 0.004 ? F.money(d.holding) : "—"}</td>
+        <td class="num"><b class="${cls(d.profit)}">${sgn(d.profit)}</b><div class="${cls(d.profit)}" style="font-size:12px">${F.fmtPct(pct)}</div></td>
+        <td class="num">${ci != null ? `<button class="btn btn-ghost btn-sm" data-card="${ci}">Card</button>` : ""}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <p class="note">Paper trades use $100 of practice money at live prices, since the member's last reset. <a href="leaderboard.html?tab=paper" style="color:var(--text-2)">Paper leaderboard</a></p></div>`;
+    wirePnlSwitch();
+    b.onclick = (e) => { const s = e.target.closest("[data-card]"); if (s) { e.stopPropagation(); return F.openTradeCard(cards[Number(s.dataset.card)], member); } };
+  }
+  document.addEventListener("flow:cardbg", () => { if (F.auth.isMe(addr)) { member = F.auth.profile; if (S.tab === "pnl") renderPnl(); } });
 
   /* ---------- achievements button + showcase ---------- */
   let achFor = null;
