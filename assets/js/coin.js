@@ -294,6 +294,7 @@
     const c = S.coin;
     if (c) { if (c.priceUsd && c.mcap) c.mcap = (c.mcap / c.priceUsd) * p; c.priceUsd = p; }
     S.statsDirty = true;
+    liveTrade();
     if (!chart || !lastData.length) return;
     const res = resOf(), m = mult(), b = Math.floor(now / res) * res;
     let last = lastData[lastData.length - 1];
@@ -562,11 +563,11 @@
     F.feeReady().then((ok) => { const n = F.$("#feenote"); if (n && ok) n.textContent = ` A ${CFG.platformFeeBps / 100}% ${CFG.siteName} fee applies to each trade.`; });
     F.$(".bs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
     F.$("#unitsw").onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) setUnit(b.dataset.u); };
-    F.$("#amt").addEventListener("input", (e) => { e.target.value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); S.maxRaw = null; S.pAll = null; renderConv(); queueQuote(); });
+    F.$("#amt").addEventListener("input", (e) => { e.target.value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); S.maxRaw = null; S.pAll = null; S.pick = null; renderConv(); queueQuote(); });
     F.$("#quick").onclick = (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       const v = b.dataset.q;
-      S.maxRaw = null; S.pAll = null;
+      S.maxRaw = null; S.pAll = null; S.pick = S.mode === "sell" ? Number(v) : null;
       if (S.mode === "buy") {
         if (v === "max") { // paper only: whole paper balance
           const bal = +(S.pacc?.balance ?? 0);
@@ -601,7 +602,7 @@
     F.$$("#slip [data-s]").forEach((b) => b.classList.toggle("active", Number(b.dataset.s) === v));
     queueQuote();
   }
-  function clearAmt() { S.quote = null; S.quoteErr = null; S.maxRaw = null; S.pAll = null; const a = F.$("#amt"); if (a) a.value = ""; }
+  function clearAmt() { S.quote = null; S.quoteErr = null; S.maxRaw = null; S.pAll = null; S.pick = null; const a = F.$("#amt"); if (a) a.value = ""; }
   function setMode(m) {
     S.mode = m; clearAmt();
     F.$$(".bs button").forEach((b) => b.classList.toggle("active", b.dataset.m === m));
@@ -653,6 +654,44 @@
     el.innerHTML = t;
   }
 
+  function renderBal() {
+    const c = S.coin; if (!c || !F.$("#balVal")) return;
+    const buy = S.mode === "buy", paper = S.paper, signed = !!F.auth?.profile, px = livePx();
+    if (paper) {
+      F.$("#balLabel").textContent = buy ? "Paper cash" : `Paper ${c.symbol}`;
+      const held = pHeld();
+      F.$("#balVal").innerHTML = !signed ? "—" : !S.pacc ? "…" : buy ? F.money(+S.pacc.balance) : `${F.num(held)} ${F.esc(c.symbol)}${held && px ? ` <span class="muted">· ${F.money(held * px)}</span>` : ""}`;
+    } else {
+      F.$("#balLabel").textContent = buy ? "SOL balance" : `${c.symbol} balance`;
+      F.$("#balVal").innerHTML = !F.wallet.connected ? "—" : buy
+        ? (S.sol != null ? `${S.sol.toFixed(4)} SOL${S.solUsd ? ` <span class="muted">· ${F.money(S.sol * S.solUsd)}</span>` : ""}` : "…")
+        : S.bal ? `${F.num(S.bal.amount)} ${F.esc(c.symbol)}${S.bal.amount && px ? ` <span class="muted">· ${F.money(S.bal.amount * px)}</span>` : ""}` : "…";
+    }
+  }
+
+  /* live price ticks: keep every number in the trade box and position box current */
+  let liveRaf = 0, liveAt = 0;
+  function liveTrade() {
+    if (liveRaf) return;
+    const wait = Math.max(0, 400 - (Date.now() - liveAt));
+    liveRaf = setTimeout(() => {
+      liveRaf = 0; liveAt = Date.now();
+      if (!S.coin || !F.$("#amt")) return;
+      // a % pick on sell shown in USD: keep the dollar amount in step with the price
+      if (S.mode === "sell" && S.pick && isUsd()) {
+        const held = S.paper ? pHeld() : S.bal?.amount || 0, tk = S.pick === 100 ? held : (held * S.pick) / 100, px = livePx();
+        if (tk > 0 && px) F.$("#amt").value = (tk * px).toFixed(2);
+      }
+      renderBal(); renderConv();
+      if (S.paper) { renderQuote(); if (!F.$("#pp-reset")?.dataset.sure) renderPaperPos(); }
+      else { if (S.quote) renderQuote(); posLive(); }
+    }, wait);
+  }
+  function posLive() {
+    const el = F.$("#pos"); if (!el || !S.bal || !F.wallet.connected) return;
+    const v = el.querySelector("[data-posval]"); if (v) v.textContent = F.usd(S.bal.amount * (livePx() || 0));
+  }
+
   function updateTradeLabels() {
     const c = S.coin; if (!c || !F.$("#unitsw")) return;
     const buy = S.mode === "buy", paper = S.paper, signed = !!F.auth?.profile;
@@ -668,18 +707,7 @@
     else if (paper) q = (isUsd() ? PAPER_QUICK.map((v) => `<button data-q="${v}">$${v}</button>`) : [0.05, 0.1, 0.25].map((v) => `<button data-q="${v}">${v} SOL</button>`)).join("") + `<button data-q="max">Max</button>`;
     else q = (isUsd() ? LIVE_USD_QUICK.map((v) => `<button data-q="${v}">$${v}</button>`) : CFG.quickBuys.map((v) => `<button data-q="${v}">${v} SOL</button>`)).join("");
     F.$("#quick").innerHTML = q;
-    // balance
-    const px = livePx();
-    if (paper) {
-      F.$("#balLabel").textContent = buy ? "Paper cash" : `Paper ${c.symbol}`;
-      const held = pHeld();
-      F.$("#balVal").innerHTML = !signed ? "—" : !S.pacc ? "…" : buy ? F.money(+S.pacc.balance) : `${F.num(held)} ${F.esc(c.symbol)}${held && px ? ` <span class="muted">· ${F.money(held * px)}</span>` : ""}`;
-    } else {
-      F.$("#balLabel").textContent = buy ? "SOL balance" : `${c.symbol} balance`;
-      F.$("#balVal").innerHTML = !F.wallet.connected ? "—" : buy
-        ? (S.sol != null ? `${S.sol.toFixed(4)} SOL${S.solUsd ? ` <span class="muted">· ${F.money(S.sol * S.solUsd)}</span>` : ""}` : "…")
-        : S.bal ? `${F.num(S.bal.amount)} ${F.esc(c.symbol)}${S.bal.amount && px ? ` <span class="muted">· ${F.money(S.bal.amount * px)}</span>` : ""}` : "…";
-    }
+    renderBal();
     // main button
     const go = F.$("#go");
     go.className = "btn " + (buy ? "btn-buy" : "btn-danger");
@@ -841,7 +869,7 @@
     const val = S.bal.amount * (livePx() || 0);
     el.innerHTML = `<h3>Your position</h3>
       <div class="trade-row"><span>Holding</span><b>${F.num(S.bal.amount)} ${F.esc(c?.symbol || "")}</b></div>
-      <div class="trade-row"><span>Value</span><b>${F.usd(val)}</b></div>
+      <div class="trade-row"><span>Value</span><b data-posval>${F.usd(val)}</b></div>
       <div class="trade-row"><span>SOL balance</span><b>${S.sol != null ? S.sol.toFixed(4) : "—"} SOL${S.sol != null && S.solUsd ? ` <span class="muted">· ${F.money(S.sol * S.solUsd)}</span>` : ""}</b></div>
       <div id="pospnl"></div>`;
     renderPosPnl();
