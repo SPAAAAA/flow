@@ -125,6 +125,7 @@
     if (!F.pnl || !F.auth.enabled) { b.innerHTML = ""; return; }
     if (!member) { try { member = await F.profiles.byWallet(addr); } catch {} }
     if (!member) { b.innerHTML = `<div class="empty-state"><b>No FLOW trades</b>This wallet hasn't joined ${F.esc(F.cfg.siteName)} yet.</div>`; return; }
+    if (member.hide_bal_public && !F.auth.isMe(addr) && F.wallet.pubkey !== addr) { b.innerHTML = `<div class="empty-state"><b>${F.ic("lock") || ""} Private</b>${F.esc(member.name || "This member")} keeps their balances, PnL and trade cards private.</div>`; return; }
     if (S.pnlMode === "paper") return renderPaperPnl();
     if (!pnlRows) {
       b.innerHTML = pnlSwitch() + `<div class="skeleton" style="height:200px"></div>`; wirePnlSwitch();
@@ -463,7 +464,23 @@
       const tb = F.$("#tipbtn"); if (tb) tb.onclick = () => F.sendSolModal({ wallet: addr, name: member?.name || null, avatar_url: member?.avatar_url || null });
     }
     const hb = F.$("#phide");
-    if (hb) hb.innerHTML = me || connectedHere ? F.hideBalBtn() : "";
+    const staff = F.isAdminW(addr) || F.isFounder(addr), priv = !!member?.hide_bal_public;
+    if (hb) {
+      hb.innerHTML = me || connectedHere ? F.hideBalBtn() + (me && staff ? `<button class="btn btn-ghost btn-sm hb-btn ${priv ? "on" : ""}" id="hb-pub" title="${priv ? "Everyone sees your balances covered. Click to show them again." : "Hide your balances for everyone who visits your profile"}">${F.ic("lock") || ""}<span>${priv ? "Hidden for everyone" : "Hide for everyone"}</span></button>` : "") : "";
+      const pb = F.$("#hb-pub");
+      if (pb) pb.onclick = async () => {
+        pb.disabled = true;
+        try {
+          const { data, error } = await F.sb.from("profiles").update({ hide_bal_public: !priv }).eq("id", member.id).select().single();
+          if (error) throw error;
+          member = data; F.auth.profile = data; F.profiles.remember(data);
+          F.toast(data.hide_bal_public ? "Balances hidden for everyone" : "Balances visible again", data.hide_bal_public ? "Visitors see your balances, PnL and trade cards covered on your profile." : "Everyone can see your balances on your profile again.");
+          renderIdentity(); if (S.tab === "pnl") renderPnl();
+        } catch (e) { F.toast("Couldn't change that", F.esc(e.message), "warn"); pb.disabled = false; }
+      };
+    }
+    // a staff member who hides balances for everyone: visitors see them covered
+    document.body.classList.toggle("bal-private", priv && !(me || connectedHere));
     F.$("#pname").innerHTML = `<span class="${F.isAdminW(addr) ? "nm-admin" : ""}">${member?.name ? F.esc(member.name) : F.short(addr, 6)}</span> ${F.founderBadge(addr)} ${me || connectedHere ? '<span class="badge blue">You</span>' : ""}${member?.banned ? ' <span class="badge suspended" title="This account was suspended for breaking the rules">Suspended</span>' : ""}`;
     F.$("#pav").src = member?.avatar_url || F.avatar(addr);
     F.$("#psince").textContent = member ? `Member since ${new Date(member.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}` : "";
