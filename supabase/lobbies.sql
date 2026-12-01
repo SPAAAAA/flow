@@ -93,7 +93,11 @@ begin
   select * into lb from public.lobbies where id = l;
   if lb is null or lb.owner_id <> uid then raise exception 'Only the lobby owner can invite'; end if;
   if h = '' then raise exception 'Type a @name'; end if;
-  select id, name into who from public.profiles where lower(name) = h and not banned limit 1;
+  -- @names are shown with spaces as underscores ("Bad traider.nl" = @Bad_traider.nl): accept both
+  h := regexp_replace(h, '\s+', '_', 'g');
+  select id, name into who from public.profiles
+    where lower(regexp_replace(btrim(name), '\s+', '_', 'g')) = h and not banned
+    order by (lower(name) = lower(handle)) desc, created_at limit 1;
   if who is null then raise exception 'No member called @%', h; end if;
   if who.id = uid then raise exception 'You are already in this lobby'; end if;
   if public.is_lobby_member(l, who.id) then raise exception '@% is already in this lobby', who.name; end if;
