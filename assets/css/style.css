@@ -1999,3 +1999,6 @@ body.bal-private .pc-tip,body.bal-private .pc-rank{visibility:hidden}
 .lb-note{padding:0 14px}
 .lb-pick{display:flex;flex-direction:column;gap:4px}
 .notif-acts{display:flex;gap:6px;margin-top:6px}
+.lb-invite[hidden],.lb-send[hidden]{display:none}
+body.lobby-open .chat-fab{right:378px}
+@media (max-width:720px){body.lobby-open .chat-fab{display:none}}
