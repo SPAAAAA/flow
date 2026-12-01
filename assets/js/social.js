@@ -252,7 +252,7 @@
         <img src="${F.avatarOf(A.profile)}" alt="" class="chat-me" title="${F.displayName(A.profile).replace(/<[^>]+>/g, "")}">
         <input id="chat-input" maxlength="400" placeholder="Say something…" autocomplete="off">
         <button class="btn btn-primary btn-sm" id="chat-send" aria-label="Send">${F.icons.send}</button></form>
-        <div class="chat-hint">Chatting as <a href="profile.html?a=${A.profile.wallet}"><b>${F.displayName(A.profile)}</b></a>${A.profile.name ? "" : ' · <a href="profile.html?a=' + A.profile.wallet + '&edit=1">set a name</a>'}</div>`;
+        <div class="chat-hint">Chatting as <a href="profile?a=${A.profile.wallet}"><b>${F.displayName(A.profile)}</b></a>${A.profile.name ? "" : ' · <a href="profile?a=' + A.profile.wallet + '&edit=1">set a name</a>'}</div>`;
       F.$("#chat-form").onsubmit = send;
     } else {
       el.innerHTML = `<button class="btn btn-primary" style="width:100%" id="chat-signin" ${A.busy ? "disabled" : ""}>${A.busy ? "Check your wallet…" : F.wallet.connected ? "Sign in with wallet to chat" : "Connect wallet to chat"}</button>
@@ -267,13 +267,13 @@
     const canDel = A.profile && (mine || A.profile.is_admin);
     const t = new Date(m.created_at);
     return `<div class="msg ${mine ? "mine" : ""}" data-id="${m.id}">
-      <a href="profile.html?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a>
-      <div class="msg-body"><div class="msg-top"><a href="profile.html?a=${F.esc(p.wallet || "")}" class="msg-name">${F.displayName(p)}</a>${F.founderBadge(p.wallet, true)}${F.lvlTag ? F.lvlTag(p.id || m.user_id) : ""}${F.online.has(p.wallet) ? '<span class="online-dot" title="Online"></span>' : ""}
+      <a href="profile?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a>
+      <div class="msg-body"><div class="msg-top"><a href="profile?a=${F.esc(p.wallet || "")}" class="msg-name">${F.displayName(p)}</a>${F.founderBadge(p.wallet, true)}${F.lvlTag ? F.lvlTag(p.id || m.user_id) : ""}${F.online.has(p.wallet) ? '<span class="online-dot" title="Online"></span>' : ""}
         <span class="msg-time" title="${t.toLocaleString()}">${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${F.reportBtn && !mine ? F.reportBtn("chat", m.id, "msg-rep") : ""}${canDel ? `<button class="msg-del" data-del="${m.id}" title="Delete">×</button>` : ""}</div>
         <div class="msg-text">${linkify(F.esc(m.body))}</div></div></div>`;
   }
   function linkify(s) {
-    return s.replace(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/g, (a) => `<a href="coin.html?c=${a}" class="msg-ca">${F.short(a)}</a>`)
+    return s.replace(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/g, (a) => `<a href="coin?c=${a}" class="msg-ca">${F.short(a)}</a>`)
       .replace(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/g, '<b class="msg-tk">$$$1</b>');
   }
   async function loadMessages() {

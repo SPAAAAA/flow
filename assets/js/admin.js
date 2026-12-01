@@ -17,7 +17,7 @@
     const { data } = await F.sb.from("profiles").select("id,wallet,name,avatar_url,banned,is_admin,created_at").in("id", need);
     (data || []).forEach((p) => S.profiles.set(p.id, p));
   }
-  const who = (p) => p?.wallet ? `<a class="adm-who" href="profile.html?a=${F.esc(p.wallet)}" target="_blank"><img src="${F.avatarOf(p)}" alt=""><b>${F.displayName(p)}</b>${F.founderBadge(p.wallet, true)}${p.banned ? '<span class="badge suspended">Suspended</span>' : ""}</a>` : `<span class="muted">deleted account</span>`;
+  const who = (p) => p?.wallet ? `<a class="adm-who" href="profile?a=${F.esc(p.wallet)}" target="_blank"><img src="${F.avatarOf(p)}" alt=""><b>${F.displayName(p)}</b>${F.founderBadge(p.wallet, true)}${p.banned ? '<span class="badge suspended">Suspended</span>' : ""}</a>` : `<span class="muted">deleted account</span>`;
 
   function shell() {
     root.innerHTML = `<div class="section-title"><h2>${F.icons.shield} Admin</h2><span class="muted" style="font-size:12px">Only you can see this page</span></div>
@@ -63,7 +63,7 @@
     }
     if (!best || best.r.chg <= 0) { box.innerHTML = `<p class="muted" style="font-size:13px">No winning calls last week.</p>`; return; }
     await loadProfiles([best.c.user_id]);
-    box.innerHTML = `<div class="adm-report"><div>${F.ic("target")} Best call: ${who(prof(best.c.user_id))} — <b class="up">${F.fmtPct(best.r.chg)}</b> on $${F.esc(best.r.coin.symbol)} by the end of the week <a href="post.html?p=${best.c.id}" target="_blank" class="muted">view post</a></div>
+    box.innerHTML = `<div class="adm-report"><div>${F.ic("target")} Best call: ${who(prof(best.c.user_id))} — <b class="up">${F.fmtPct(best.r.chg)}</b> on $${F.esc(best.r.coin.symbol)} by the end of the week <a href="post?p=${best.c.id}" target="_blank" class="muted">view post</a></div>
       <div class="adm-actions"><button class="btn btn-primary btn-sm" id="adm-crown">${F.ic("crown")} Crown winner</button></div></div>`;
     F.$("#adm-crown").onclick = async () => {
       const { error } = await F.sb.rpc("admin_award_call", { wk, uid: best.c.user_id, gain: Number(best.r.chg.toFixed(2)), info: `${F.fmtPct(best.r.chg)} on $${best.r.coin.symbol}` });
@@ -99,10 +99,10 @@
     drawReports();
   }
   function contentLink(r) {
-    if (r.kind === "post") return `post.html?p=${r.target_id}`;
-    if (r.kind === "coin") return `coin.html?c=${r.target_id}`;
+    if (r.kind === "post") return `post?p=${r.target_id}`;
+    if (r.kind === "coin") return `coin?c=${r.target_id}`;
     const p = prof(r.target_user);
-    if (r.kind === "user" && p.wallet) return `profile.html?a=${p.wallet}`;
+    if (r.kind === "user" && p.wallet) return `profile?a=${p.wallet}`;
     return null;
   }
   function drawReports() {

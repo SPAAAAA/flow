@@ -1,5 +1,5 @@
 /* FLOW posts: Twitter-style feed with likes and comments.
-   Used by post.html (full feed) and profile.html (a member's posts). */
+   Used by post (full feed) and profile (a member's posts). */
 (function () {
   const F = FLOW;
   const SEL = "id,body,like_count,comment_count,created_at,user_id,coin_mint,profiles!posts_user_id_fkey(id,wallet,name,avatar_url)";
@@ -46,7 +46,7 @@
       const chg = (c.priceUsd / then - 1) * 100;
       const mcThen = c.mcap ? c.mcap * (then / c.priceUsd) : null;
       const up = chg >= 0;
-      e.innerHTML = `<a class="call-pill ${up ? "up" : "down"}" href="coin.html?c=${F.esc(c.mint)}" title="Price when posted: ${F.price(then)} · now: ${F.price(c.priceUsd)}">
+      e.innerHTML = `<a class="call-pill ${up ? "up" : "down"}" href="coin?c=${F.esc(c.mint)}" title="Price when posted: ${F.price(then)} · now: ${F.price(c.priceUsd)}">
         ${up ? F.ic("up") : F.ic("down")} <b>${up ? "+" : ""}${Math.abs(chg) >= 1000 ? Math.round(chg).toLocaleString() : chg.toFixed(chg > -10 && chg < 10 ? 1 : 0)}%</b> since call
         <span class="muted">· $${F.esc(c.symbol)}${mcThen ? ` ${F.usd(mcThen)} → ${F.usd(c.mcap)} MC` : ""}</span></a>${F.openShare && me() && me().id === e.dataset.uid ? `<button class="call-share" data-callshare title="Share this call">${F.icons.share}</button>` : ""}`;
       e._call = { c, chg, mcThen };
@@ -123,9 +123,9 @@
 
   function fmtText(s) {
     return F.esc(s)
-      .replace(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/g, (a) => `<a href="coin.html?c=${a}" class="msg-ca">${F.short(a)}</a>`)
-      .replace(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/g, (m, t) => `<a class="msg-tk" href="post.html?tag=${t.toUpperCase()}">$${t}</a>`)
-      .replace(/(^|[\s(])@([A-Za-z0-9_.\-]{2,20})/g, (m, sp, h) => `${sp}<a class="mention" href="profile.html?u=${encodeURIComponent(h)}">@${h}</a>`)
+      .replace(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/g, (a) => `<a href="coin?c=${a}" class="msg-ca">${F.short(a)}</a>`)
+      .replace(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/g, (m, t) => `<a class="msg-tk" href="post?tag=${t.toUpperCase()}">$${t}</a>`)
+      .replace(/(^|[\s(])@([A-Za-z0-9_.\-]{2,20})/g, (m, sp, h) => `${sp}<a class="mention" href="profile?u=${encodeURIComponent(h)}">@${h}</a>`)
       .replace(/(^|\s)(https?:\/\/[^\s<]+)/g, (m, sp, u) => `${sp}<a href="${u}" target="_blank" rel="noopener nofollow ugc" class="post-link">${u.replace(/^https?:\/\//, "").slice(0, 40)}</a>`);
   }
   function when(t) {
@@ -137,15 +137,15 @@
     const u = p.profiles || {};
     const on = liked.has(p.id);
     return `<article class="post" data-post="${p.id}">
-      <a href="profile.html?a=${F.esc(u.wallet || "")}" class="post-av"><img src="${F.avatarOf(u)}" alt=""></a>
+      <a href="profile?a=${F.esc(u.wallet || "")}" class="post-av"><img src="${F.avatarOf(u)}" alt=""></a>
       <div class="post-main">
         <div class="post-top">
-          <a href="profile.html?a=${F.esc(u.wallet || "")}" class="post-name">${F.displayName(u)}</a>${F.founderBadge(u.wallet, true)}${F.lvlTag ? F.lvlTag(u.id || p.user_id) : ""}
+          <a href="profile?a=${F.esc(u.wallet || "")}" class="post-name">${F.displayName(u)}</a>${F.founderBadge(u.wallet, true)}${F.lvlTag ? F.lvlTag(u.id || p.user_id) : ""}
           <span class="post-handle mono">${F.short(u.wallet || "")}</span>${ctxCoin && F.htag ? F.htag(u.wallet, u.id || p.user_id, ctxCoin) : ""}<span class="muted">·</span>
-          <a class="post-time" href="post.html?p=${p.id}" title="${new Date(p.created_at).toLocaleString()}">${when(p.created_at)}</a>
+          <a class="post-time" href="post?p=${p.id}" title="${new Date(p.created_at).toLocaleString()}">${when(p.created_at)}</a>
           ${canMod(p.user_id) ? `<button class="post-del" data-del-post="${p.id}" title="Delete post">${trash}</button>` : ""}
         </div>
-        ${p.coin_mint && p.coin_mint !== ctxCoin ? `<a class="coin-chip" href="coin.html?c=${F.esc(p.coin_mint)}" data-coinchip="${F.esc(p.coin_mint)}"><img src="${F.avatar(p.coin_mint)}" alt="">on <b>${F.short(p.coin_mint)}</b></a>` : ""}
+        ${p.coin_mint && p.coin_mint !== ctxCoin ? `<a class="coin-chip" href="coin?c=${F.esc(p.coin_mint)}" data-coinchip="${F.esc(p.coin_mint)}"><img src="${F.avatar(p.coin_mint)}" alt="">on <b>${F.short(p.coin_mint)}</b></a>` : ""}
         <div class="post-text">${fmtText(p.body)}</div>
         <div class="poll" data-poll="${p.id}"></div>
         ${callMint(p) ? `<div class="call" data-call="${F.esc(callMint(p))}" data-at="${Date.parse(p.created_at)}" data-pid="${p.id}" data-uid="${F.esc(p.user_id)}"></div>` : ""}
@@ -213,15 +213,15 @@
     F.$$(`[data-post="${id}"]`).forEach((el) => el.remove());
     byId.delete(id);
     F.toast("Post deleted");
-    if (F.qs("p") == id) location.href = "post.html";
+    if (F.qs("p") == id) location.href = "post";
   }
 
   /* ---------------- comments ---------------- */
   function commentHtml(c) {
     const u = c.profiles || {};
     return `<div class="cmt" data-cmt="${c.id}">
-      <a href="profile.html?a=${F.esc(u.wallet || "")}"><img src="${F.avatarOf(u)}" alt=""></a>
-      <div class="cmt-body"><div class="cmt-top"><a href="profile.html?a=${F.esc(u.wallet || "")}" class="post-name">${F.displayName(u)}</a>${F.founderBadge(u.wallet, true)}${F.lvlTag ? F.lvlTag(u.id || c.user_id) : ""}
+      <a href="profile?a=${F.esc(u.wallet || "")}"><img src="${F.avatarOf(u)}" alt=""></a>
+      <div class="cmt-body"><div class="cmt-top"><a href="profile?a=${F.esc(u.wallet || "")}" class="post-name">${F.displayName(u)}</a>${F.founderBadge(u.wallet, true)}${F.lvlTag ? F.lvlTag(u.id || c.user_id) : ""}
         ${ctxCoin && F.htag ? F.htag(u.wallet, u.id || c.user_id, ctxCoin) : ""}<span class="muted">· ${when(c.created_at)}</span>${F.reportBtn && !(me() && me().id === c.user_id) ? F.reportBtn("comment", c.id, "msg-rep") : ""}${canMod(c.user_id) ? `<button class="msg-del" data-del-cmt="${c.id}" data-post-of="${c.post_id}" title="Delete">×</button>` : ""}</div>
         <div class="post-text">${fmtText(c.body)}</div></div></div>`;
   }
@@ -270,14 +270,14 @@
     let b;
     if ((b = t.closest("[data-like]"))) return toggleLike(Number(b.dataset.like));
     if ((b = t.closest("[data-comments]"))) return toggleComments(Number(b.dataset.comments));
-    if ((b = t.closest("[data-share]"))) return F.copy(new URL("post.html?p=" + b.dataset.share, location.href).href, "Post link copied");
+    if ((b = t.closest("[data-share]"))) return F.copy(new URL("post?p=" + b.dataset.share, location.href).href, "Post link copied");
     if ((b = t.closest("[data-del-post]"))) return deletePost(Number(b.dataset.delPost), b);
     if ((b = t.closest("[data-del-cmt]"))) return deleteComment(Number(b.dataset.delCmt), Number(b.dataset.postOf), b);
     if ((b = t.closest("[data-signin]"))) return F.auth.signIn();
     if ((b = t.closest("[data-callshare]"))) {
       const box = b.closest("[data-call]"), x = box?._call; if (!x) return;
       return F.openShare({ tag: "MY CALL", big: F.fmtPct(x.chg), up: x.chg >= 0, line1: `since I called $${x.c.symbol}`, line2: x.mcThen ? `Called at ${F.usd(x.mcThen)} MC → ${F.usd(x.c.mcap)} MC` : "",
-        coin: { image: x.c.image, symbol: x.c.symbol, name: x.c.name }, user: F.shareUser(), url: new URL("post.html?p=" + box.dataset.pid, location.href).href, text: `Called $${x.c.symbol} early: ${F.fmtPct(x.chg)} on FLOW` });
+        coin: { image: x.c.image, symbol: x.c.symbol, name: x.c.name }, user: F.shareUser(), url: new URL("post?p=" + box.dataset.pid, location.href).href, text: `Called $${x.c.symbol} early: ${F.fmtPct(x.chg)} on FLOW` });
     }
   });
   document.addEventListener("submit", (e) => { const f = e.target.closest("[data-cform]"); if (f) { e.preventDefault(); addComment(f); } });
@@ -443,8 +443,8 @@
   if (!F.auth.enabled) { root.innerHTML = `<div class="empty-state"><b>Posts aren't set up yet</b>Connect Supabase in config.js.</div>`; return; }
 
   root.innerHTML = `<div class="feed-wrap">
-    ${single ? `<a href="post.html" class="back-link">← All posts</a><div id="feed"></div>` : `
-    ${tag ? `<a href="post.html" class="back-link">← All posts</a><div class="section-title"><h2><span class="msg-tk">$${F.esc(tag)}</span> posts</h2><span class="muted" id="tagcoin"></span></div>`
+    ${single ? `<a href="post" class="back-link">← All posts</a><div id="feed"></div>` : `
+    ${tag ? `<a href="post" class="back-link">← All posts</a><div class="section-title"><h2><span class="msg-tk">$${F.esc(tag)}</span> posts</h2><span class="muted" id="tagcoin"></span></div>`
           : `<div class="section-title"><h2>${F.icons.edit.replace("<svg", '<svg width="20" height="20"')} Posts</h2></div>`}
     <div class="composer" id="composer"></div>
     <div class="toolbar" style="margin:16px 0 12px"><div class="tabs" id="ptabs"><button data-t="trending">Trending</button><button data-t="new">New</button><button data-t="following">Following</button></div>

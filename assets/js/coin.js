@@ -6,7 +6,7 @@
   const mint = (F.qs("c") || F.qs("mint") || "").trim();
 
   if (!F.isAddress(mint)) {
-    root.innerHTML = `<div class="empty-state"><b>Coin not found</b>Paste a contract address in the search bar, or <a href="index.html" style="color:var(--accent-2)">browse coins</a>.</div>`;
+    root.innerHTML = `<div class="empty-state"><b>Coin not found</b>Paste a contract address in the search bar, or <a href="home" style="color:var(--accent-2)">browse coins</a>.</div>`;
     return;
   }
 
@@ -480,7 +480,7 @@
     const quoteSym = S.coin.quote?.symbol || "SOL";
     b.innerHTML = `<div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:640px"><thead><tr><th>Account</th><th>Type</th><th class="num">${quoteSym}</th><th class="num">${F.esc(S.coin.symbol)}</th><th class="num">USD</th><th class="num">Price</th><th class="num">Time</th><th class="num">Tx</th></tr></thead><tbody>
       ${S.trades.slice(0, 50).map((t) => `<tr>
-        <td><a href="profile.html?a=${t.trader}" style="display:flex;align-items:center;gap:8px"><img src="${F.avatar(t.trader)}" data-wavatar="${t.trader}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover"><span class="mono" data-wname="${t.trader}">${F.short(t.trader)}</span></a></td>
+        <td><a href="profile?a=${t.trader}" style="display:flex;align-items:center;gap:8px"><img src="${F.avatar(t.trader)}" data-wavatar="${t.trader}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover"><span class="mono" data-wname="${t.trader}">${F.short(t.trader)}</span></a></td>
         <td><span class="${t.kind === "buy" ? "up" : "down"}" style="font-weight:700">${t.kind === "buy" ? "Buy" : "Sell"}</span></td>
         <td class="num">${F.num(t.quoteAmt, 3)}</td><td class="num">${F.num(t.tokenAmt)}</td><td class="num">${F.usd(t.usd)}</td><td class="num">${F.price(t.price)}</td>
         <td class="num muted">${F.ago(t.time)}</td>
@@ -506,7 +506,7 @@
         const pct = (Number(a.uiAmount) / total) * 100;
         const isPool = S.coin.pair && owner === S.coin.pair;
         return `<div class="holder-row"><div style="flex:1;min-width:0"><span class="muted" style="display:inline-block;width:24px">${i + 1}.</span>
-          <a href="profile.html?a=${owner}" class="mono">${F.short(owner, 5)}</a> ${isPool ? '<span class="badge blue">Pool / curve</span>' : ""}
+          <a href="profile?a=${owner}" class="mono">${F.short(owner, 5)}</a> ${isPool ? '<span class="badge blue">Pool / curve</span>' : ""}
           <div class="bar" style="width:${Math.min(100, pct)}%"></div></div><b style="margin-left:12px">${pct.toFixed(2)}%</b></div>`;
       }).join("") + `<p class="note">Top 20 token accounts. Total supply ${F.num(total)}.</p>`;
     } catch (e) {
@@ -559,7 +559,7 @@
         <div class="slip" style="margin-top:8px" id="slip">${[100, 500, 1000, 2000].map((v) => `<button data-s="${v}">${v / 100}%</button>`).join("")}<input id="slipc" placeholder="Custom %" inputmode="decimal"></div>
         <p class="note">Meme coins move fast — higher slippage makes trades more likely to succeed but you may get a worse price.</p></details>
       <p class="note" id="tnote-live">Swaps are routed by Jupiter and signed in your wallet.<span id="feenote"></span></p>
-      <p class="note" id="tnote-paper">Paper trades fill at the live price, with no slippage or fees. <a href="leaderboard.html?tab=paper">Paper leaderboard</a></p>`;
+      <p class="note" id="tnote-paper">Paper trades fill at the live price, with no slippage or fees. <a href="leaderboard?tab=paper">Paper leaderboard</a></p>`;
     F.feeReady().then((ok) => { const n = F.$("#feenote"); if (n && ok) n.textContent = ` A ${CFG.platformFeeBps / 100}% ${CFG.siteName} fee applies to each trade.`; });
     F.$(".bs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); };
     F.$("#unitsw").onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) setUnit(b.dataset.u); };
@@ -807,7 +807,7 @@
     try {
       const r = await F.paper.trade(mint, buy ? "buy" : "sell", { usd, tokens, symbol: S.coin.symbol });
       F.toast(buy ? `Paper bought $${F.esc(r.symbol || S.coin.symbol)}` : `Paper sold $${F.esc(r.symbol || S.coin.symbol)}`,
-        `${F.num(+r.tokens)} for ${F.money(+r.usd)} at ${F.price(+r.price_usd)}. Paper cash ${F.money(+r.balance)}${buy ? "" : ` · <a href="profile.html?a=${F.auth.profile.wallet}&tab=pnl&pnl=paper">Your trade card</a>`}`);
+        `${F.num(+r.tokens)} for ${F.money(+r.usd)} at ${F.price(+r.price_usd)}. Paper cash ${F.money(+r.balance)}${buy ? "" : ` · <a href="profile?a=${F.auth.profile.wallet}&tab=pnl&pnl=paper">Your trade card</a>`}`);
       clearAmt(); renderQuote();
       await loadPaper();
     } catch (e) { F.toast("Paper trade not done", F.esc(e.message || String(e)), "warn"); }
@@ -837,7 +837,7 @@
       const res = await F.wallet.confirm(sig);
       t.remove();
       if (res.ok !== false && F.logTrade) F.logTrade({ mint, symbol: S.coin.symbol, side: buy ? "buy" : "sell", sol: buy ? Number(q.inAmount) / 1e9 : Number(q.outAmount) / 1e9, signature: sig });
-      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>${!buy && F.auth?.profile ? ` · <a href="profile.html?a=${F.auth.profile.wallet}&tab=pnl&pnl=real">Your trade card</a>` : ""}`);
+      if (res.ok === true) F.toast(`${buy ? "Bought" : "Sold"} $${S.coin.symbol}`, `<a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">View transaction</a>${!buy && F.auth?.profile ? ` · <a href="profile?a=${F.auth.profile.wallet}&tab=pnl&pnl=real">Your trade card</a>` : ""}`);
       else if (res.ok === false) F.toast("Transaction failed", `Usually caused by price moving past your slippage. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Details</a>`, "err");
       else F.toast("Transaction submitted", `Couldn't confirm yet — check <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>.`, "warn");
       clearAmt(); renderQuote(); renderConv();
@@ -889,7 +889,7 @@
       <div class="trade-row"><span>Profit / loss</span><b class="${total >= 0 ? "up" : "down"}">${total >= 0 ? "+" : ""}${F.money(total)} <span style="font-weight:500">(${F.fmtPct(pct)})</span></b></div>`
         : `<p class="muted" style="margin:0 0 6px;font-size:13px">No paper trades on $${F.esc(c.symbol || "")} yet.</p>`}
       <div class="trade-row"><span>Paper cash</span><b>${F.money(+S.pacc.balance)}</b></div>
-      <div class="pp-foot"><a href="leaderboard.html?tab=paper">Paper leaderboard</a><button class="linkish" id="pp-reset">Reset to $100</button></div>`;
+      <div class="pp-foot"><a href="leaderboard?tab=paper">Paper leaderboard</a><button class="linkish" id="pp-reset">Reset to $100</button></div>`;
     F.$("#pp-reset").onclick = async (e) => {
       const b = e.currentTarget;
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to reset"; return; }

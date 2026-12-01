@@ -201,11 +201,11 @@
   function fire(a, c) {
     const title = `$${c.symbol} ${a.label || (a.direction === "above" ? "went above " : "went below ") + F.price(a.price)}`;
     const body = `Now ${F.price(c.priceUsd)} · MC ${F.usd(c.mcap)}`;
-    F.toast(title, `${body} · <a href="coin.html?c=${c.mint}">Open coin</a>`);
+    F.toast(title, `${body} · <a href="coin?c=${c.mint}">Open coin</a>`);
     try {
       if ("Notification" in window && Notification.permission === "granted") {
         const n = new Notification(title, { body, icon: c.image || undefined, tag: "flow-alert-" + a.id });
-        n.onclick = () => { window.focus(); location.href = "coin.html?c=" + c.mint; };
+        n.onclick = () => { window.focus(); location.href = "coin?c=" + c.mint; };
       }
     } catch {}
   }
@@ -300,7 +300,7 @@
   };
   function alertRow(a) {
     return `<div class="al-item ${a.triggered_at ? "done" : ""}"><span>${a.triggered_at ? F.ic("check") : F.ic("bell")}</span>
-      <a href="coin.html?c=${F.esc(a.mint)}" class="al-sym">$${F.esc(a.symbol || F.short(a.mint))}</a>
+      <a href="coin?c=${F.esc(a.mint)}" class="al-sym">$${F.esc(a.symbol || F.short(a.mint))}</a>
       <span class="al-lbl">${F.esc(a.label || a.direction + " " + F.price(a.price))}</span>
       <span class="muted al-when">${a.triggered_at ? "hit " + F.ago(Date.parse(a.triggered_at)) + " ago" : "active"}</span>
       <button class="msg-del" style="opacity:1" data-al-del="${a.id}" title="Delete">×</button></div>`;

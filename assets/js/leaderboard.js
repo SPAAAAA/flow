@@ -52,7 +52,7 @@
     if (!S.coins) { pod.innerHTML = ""; body.innerHTML = `<div class="skeleton" style="height:400px"></div>`; return; }
     const m = metric[S.tab];
     const list = S.coins.filter((c) => m.f(c) != null).sort((a, b) => m.f(b) - m.f(a)).slice(0, 50);
-    pod.innerHTML = podium(list, (c) => F.img(c.image, c.mint), (c) => `${F.esc(c.name)} <span class="muted">$${F.esc(c.symbol)}</span>`, (c) => `<b>${m.fmt(c)}</b>`, (c) => "coin.html?c=" + c.mint);
+    pod.innerHTML = podium(list, (c) => F.img(c.image, c.mint), (c) => `${F.esc(c.name)} <span class="muted">$${F.esc(c.symbol)}</span>`, (c) => `<b>${m.fmt(c)}</b>`, (c) => "coin?c=" + c.mint);
     body.innerHTML = F.coinTable(list);
   }
 
@@ -88,9 +88,9 @@
     }
     const list = S.traders.sort((a, b) => b.vol - a.vol).slice(0, 50);
     if (!list.length) { pod.innerHTML = ""; body.innerHTML = `<div class="empty-state"><b>No trader data yet</b>Try again in a moment.</div>`; return; }
-    pod.innerHTML = podium(list, (t) => F.avatar(t.addr), (t) => `<span class="mono" data-wname="${t.addr}">${F.short(t.addr)}</span>`, (t) => `<b>${F.usd(t.vol)}</b> <span class="muted">volume</span>`, (t) => "profile.html?a=" + t.addr);
+    pod.innerHTML = podium(list, (t) => F.avatar(t.addr), (t) => `<span class="mono" data-wname="${t.addr}">${F.short(t.addr)}</span>`, (t) => `<b>${F.usd(t.vol)}</b> <span class="muted">volume</span>`, (t) => "profile?a=" + t.addr);
     body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Trader</th><th class="num">Volume</th><th class="num">Trades</th><th class="num">Bought</th><th class="num">Sold</th><th>Coins</th></tr></thead><tbody>
-      ${list.map((t, i) => `<tr data-href="profile.html?a=${t.addr}" style="cursor:pointer"><td class="rank-num">${i + 1}</td>
+      ${list.map((t, i) => `<tr data-href="profile?a=${t.addr}" style="cursor:pointer"><td class="rank-num">${i + 1}</td>
         <td><div class="coin-cell"><img src="${F.avatar(t.addr)}" data-wavatar="${t.addr}" alt="" style="border-radius:50%"><span class="mono" data-wname="${t.addr}">${F.short(t.addr, 5)}</span></div></td>
         <td class="num"><b>${F.usd(t.vol)}</b></td><td class="num">${t.n}</td><td class="num up">${F.usd(t.buy)}</td><td class="num down">${F.usd(t.sell)}</td>
         <td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${[...t.coins].slice(0, 4).map((s) => "$" + F.esc(s)).join(", ")}</td></tr>`).join("")}
@@ -108,7 +108,7 @@
     (data || []).forEach((p) => profs.set(p.id, p));
   }
   const P = (id) => profs.get(id) || { id, wallet: "" };
-  const who = (p) => `<a class="wk-who" href="profile.html?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span>${F.founderBadge(p.wallet, true)}${F.lvlTag(p.id)}${F.auth.profile?.id === p.id ? ' <span class="badge blue">You</span>' : ""}</a>`;
+  const who = (p) => `<a class="wk-who" href="profile?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span>${F.founderBadge(p.wallet, true)}${F.lvlTag(p.id)}${F.auth.profile?.id === p.id ? ' <span class="badge blue">You</span>' : ""}</a>`;
   const weekStart = () => { const d = new Date(); const day = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day); };
   const needSupabase = () => { F.$("#podium").innerHTML = ""; F.$("#body").innerHTML = `<div class="empty-state"><b>Not set up yet</b>Connect Supabase in config.js.</div>`; };
 
@@ -160,14 +160,14 @@
     results.forEach((x) => { const b = best.get(x.user_id); if (!b || x.r.chg > b.r.chg) best.set(x.user_id, x); });
     const top = [...best.values()].sort((a, b) => b.r.chg - a.r.chg).slice(0, 5);
     wkData = top;
-    box.innerHTML = top.length ? top.map((x, i) => row(i, P(x.user_id), `<a href="post.html?p=${x.id}" class="${x.r.chg >= 0 ? "up" : "down"}"><b>${F.fmtPct(x.r.chg)}</b></a> <span class="muted" style="font-size:12px">$${F.esc(x.r.coin.symbol)}</span>`,
+    box.innerHTML = top.length ? top.map((x, i) => row(i, P(x.user_id), `<a href="post?p=${x.id}" class="${x.r.chg >= 0 ? "up" : "down"}"><b>${F.fmtPct(x.r.chg)}</b></a> <span class="muted" style="font-size:12px">$${F.esc(x.r.coin.symbol)}</span>`,
       F.auth.profile?.id === x.user_id ? `<button class="icon-btn wk-share" data-wkshare="${i}" title="Share">${F.icons.share}</button>` : "")).join("") : empty("Calls need a few minutes of price history — check back soon.");
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-wkshare]"); if (!b || !wkData) return;
     const x = wkData[Number(b.dataset.wkshare)], c = x.r.coin;
     F.openShare({ tag: "MY CALL", big: F.fmtPct(x.r.chg), up: x.r.chg >= 0, line1: `since I called $${c.symbol}`, line2: x.r.mcThen ? `Called at ${F.usd(x.r.mcThen)} MC → ${F.usd(x.r.mcEnd)} MC` : "",
-      coin: { image: c.image, symbol: c.symbol, name: c.name }, user: F.shareUser(), url: new URL("post.html?p=" + x.id, location.href).href, text: `Called $${c.symbol} early: ${F.fmtPct(x.r.chg)} on FLOW` });
+      coin: { image: c.image, symbol: c.symbol, name: c.name }, user: F.shareUser(), url: new URL("post?p=" + x.id, location.href).href, text: `Called $${c.symbol} early: ${F.fmtPct(x.r.chg)} on FLOW` });
   });
   async function loadHof() {
     const { data } = await F.sb.from("week_winners").select("*").order("week", { ascending: false }).limit(30);
@@ -214,7 +214,7 @@
       <div class="rank-ladder">${R.map((r) => `<div class="rung rk-${r.id} ${r.id === mr.id && F.auth.profile ? "me" : ""}"><span class="rung-ic">${r.ic}</span><b>${r.name}</b><span class="muted">${r.min.toLocaleString()}+ pts</span></div>`).join("")}</div>
       <div class="note" style="margin:0 0 14px">Season points: post +10 · like received +3 · comment +4 · verified trade +8 · daily visit +5 · friend invited +100 · every 1 SOL realized profit +50.</div>
       ${top.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th>Rank</th><th class="num">Points</th><th class="num">Posts</th><th class="num">Likes</th><th class="num">Trades</th><th class="num">Profit</th></tr></thead><tbody>
-        ${top.map((r, i) => { const p = P(r.user_id), rk = F.season.rankOf(+r.points); return `<tr data-href="profile.html?a=${F.esc(p.wallet)}" style="cursor:pointer" class="${F.auth.profile?.id === r.user_id ? "me-row" : ""}"><td class="rank-num">${F.medal(i)}</td>
+        ${top.map((r, i) => { const p = P(r.user_id), rk = F.season.rankOf(+r.points); return `<tr data-href="profile?a=${F.esc(p.wallet)}" style="cursor:pointer" class="${F.auth.profile?.id === r.user_id ? "me-row" : ""}"><td class="rank-num">${F.medal(i)}</td>
           <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
           <td><span class="rk rk-${rk.id}">${rk.ic} ${rk.name}</span></td><td class="num"><b>${(+r.points).toLocaleString()}</b></td>
           <td class="num">${r.posts}</td><td class="num">${r.likes}</td><td class="num">${r.trades}</td><td class="num ${+r.profit > 0 ? "up" : +r.profit < 0 ? "down" : ""}">${F.fmtSol(+r.profit, 2)}</td></tr>`; }).join("")}
@@ -242,9 +242,9 @@
       if (!rows.length) { body.innerHTML = toggle + `<div class="empty-state"><b>No verified trades yet</b>Buy and sell any coin on ${F.esc(F.cfg.siteName)} to get on this board.</div>`; }
       else {
         const usd = (v) => (sol ? F.usd(Math.abs(v * sol)) : "");
-        pod.innerHTML = podium(rows, (r) => F.avatarOf(P(r.user_id)), (r) => F.displayName(P(r.user_id)), (r) => `<b class="${r.pnl >= 0 ? "up" : "down"}">${F.fmtSol(+r.pnl)}</b>`, (r) => "profile.html?a=" + P(r.user_id).wallet);
+        pod.innerHTML = podium(rows, (r) => F.avatarOf(P(r.user_id)), (r) => F.displayName(P(r.user_id)), (r) => `<b class="${r.pnl >= 0 ? "up" : "down"}">${F.fmtSol(+r.pnl)}</b>`, (r) => "profile?a=" + P(r.user_id).wallet);
         body.innerHTML = toggle + `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th class="num">Profit</th><th class="num">Volume</th><th class="num">Trades</th><th class="num">Winning coins</th></tr></thead><tbody>
-          ${rows.map((r, i) => { const p = P(r.user_id); return `<tr data-href="profile.html?a=${F.esc(p.wallet)}" style="cursor:pointer"><td class="rank-num">${i + 1}</td>
+          ${rows.map((r, i) => { const p = P(r.user_id); return `<tr data-href="profile?a=${F.esc(p.wallet)}" style="cursor:pointer"><td class="rank-num">${i + 1}</td>
             <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
             <td class="num"><b class="${r.pnl >= 0 ? "up" : "down"}">${F.fmtSol(+r.pnl)}</b><div class="muted" style="font-size:12px">${r.pnl < 0 ? "−" : ""}${usd(+r.pnl)}</div></td>
             <td class="num">${(+r.volume).toFixed(2)} SOL</td><td class="num">${r.trades}</td><td class="num">${r.wins}/${r.coins}</td></tr>`; }).join("")}
@@ -261,7 +261,7 @@
     if (!F.auth.enabled) { F.$("#sub").textContent = ""; body.innerHTML = `<div class="empty-state"><b>Members aren't set up yet</b>Connect Supabase in config.js to show who's online.</div>`; return; }
     const online = [...F.online.values()];
     F.$("#sub").textContent = `${online.length} member${online.length === 1 ? "" : "s"} online now`;
-    const card = (m, on) => `<a class="member" href="profile.html?a=${F.esc(m.wallet)}">
+    const card = (m, on) => `<a class="member" href="profile?a=${F.esc(m.wallet)}">
       <div class="avatar-wrap"><img src="${F.esc(m.avatar || m.avatar_url || F.avatar(m.wallet))}" alt="">${on ? '<span class="online-dot" style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border:2px solid var(--panel);margin:0"></span>' : ""}</div>
       <div style="min-width:0"><div class="n">${F.esc(m.name || F.short(m.wallet))} ${F.founderBadge(m.wallet, true)}${m.id && F.lvlTag ? F.lvlTag(m.id) : ""}${F.auth.isMe(m.wallet) ? ' <span class="badge blue">You</span>' : ""}</div>
       <div class="s">${on ? "Online now" : "Last seen " + F.ago(Date.parse(m.last_seen)) + " ago"}</div></div></a>`;

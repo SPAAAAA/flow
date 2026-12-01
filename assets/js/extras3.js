@@ -40,7 +40,7 @@
     const { data: ps } = await F.sb.from("profiles").select("id,wallet,name,avatar_url").in("id", ids);
     const P = new Map((ps || []).map((p) => [p.id, p]));
     body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Member</th><th class="num">Profit</th><th class="num">Paper cash</th><th class="num">Volume</th><th class="num">Trades</th><th class="num">Winning coins</th></tr></thead><tbody>
-      ${rows.map((r, i) => { const p = P.get(r.user_id) || {}; return `<tr data-href="profile.html?a=${F.esc(p.wallet || "")}" style="cursor:pointer"><td class="rank-num">${F.medal ? F.medal(i) : i + 1}</td>
+      ${rows.map((r, i) => { const p = P.get(r.user_id) || {}; return `<tr data-href="profile?a=${F.esc(p.wallet || "")}" style="cursor:pointer"><td class="rank-num">${F.medal ? F.medal(i) : i + 1}</td>
         <td><div class="coin-cell"><img src="${F.avatarOf(p)}" alt="" style="border-radius:50%"><span>${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</span></div></td>
         <td class="num"><b class="${r.pnl >= 0 ? "up" : "down"}">${r.pnl >= 0 ? "+" : ""}${money(+r.pnl)}</b></td><td class="num">${money(+r.balance)}</td>
         <td class="num">${money(+r.volume)}</td><td class="num">${r.trades}</td><td class="num">${r.wins}/${r.coins}</td></tr>`; }).join("")}
@@ -252,7 +252,7 @@
     if (sh) sh.onclick = async () => {
       try { const blob = await blobOf(); const f = new File([blob], fname, { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: `${pctTxt(d)} on $${d.symbol} on ${F.cfg.siteName}` });
-        else await navigator.share({ text: `${pctTxt(d)} on $${d.symbol} on ${F.cfg.siteName}`, url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin.html?c=" + d.mint }); }
+        else await navigator.share({ text: `${pctTxt(d)} on $${d.symbol} on ${F.cfg.siteName}`, url: location.origin + location.pathname.replace(/[^/]*$/, "") + "coin?c=" + d.mint }); }
       catch {}
     };
   };
@@ -289,7 +289,7 @@
     function startSolana() {
       let pools = [], i = 0, shown = [], queue = [];
       const seen = new Set(), lastT = new Map();
-      const solItem = (t, fresh) => `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin.html?c=${F.esc(t.mint)}">
+      const solItem = (t, fresh) => `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin?c=${F.esc(t.mint)}">
           ${t.image ? `<img class="fa sq" src="${F.img(t.image, t.mint)}" alt="">` : '<span class="fa sq"></span>'}
           <span class="ft"><span class="fn">$${F.esc(t.symbol)}</span><span class="fd"><span class="${t.kind === "buy" ? "up" : "down"}">${t.kind === "buy" ? "buy" : "sell"}</span> <b class="mono">${t.sol >= 10 ? t.sol.toFixed(1) : t.sol.toFixed(2)} SOL</b></span></span>
           <span class="muted mono fw">${F.esc(F.short(t.trader || "", 4))}</span><span class="muted fdt">${F.ago(t.time)}</span></a>`;
@@ -325,7 +325,7 @@
     const item = (t, fresh) => {
       const p = t.user || {}, buy = t.side === "buy";
       const img = t.image || imgs.get(t.mint)?.image;
-      return `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin.html?c=${F.esc(t.mint)}">
+      return `<a class="feed-it ${fresh ? "fresh" : ""}" href="coin?c=${F.esc(t.mint)}">
         <img class="fa" src="${F.avatarOf(p)}" alt="">
         <span class="ft"><span class="fn">${F.displayName(p)}</span><span class="fd"><span class="${buy ? "up" : "down"}">${buy ? "bought" : "sold"}</span> <b class="mono">${(+t.sol).toFixed(2)} SOL</b> of</span></span>
         <span class="fc">${img ? `<img src="${F.img(img, t.mint)}" alt="">` : ""}<b>$${F.esc(t.symbol || "coin")}</b></span>

@@ -86,7 +86,7 @@
 
   function renderHero() {
     const top = state.coins.slice().sort((a, b) => ((b.vol.h1 || 0) + (b.boosts || 0) * 50) - ((a.vol.h1 || 0) + (a.boosts || 0) * 50)).slice(0, 8);
-    F.$("#hero").innerHTML = top.map((c, i) => `<a class="hero-card" href="coin.html?c=${c.mint}">
+    F.$("#hero").innerHTML = top.map((c, i) => `<a class="hero-card" href="coin?c=${c.mint}">
       <div class="bg" style="background-image:url('${F.esc(c.image || c.header || F.avatar(c.mint))}')"></div>
       <span class="rank mono">#${i + 1}</span>
       <img src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}">
@@ -151,7 +151,7 @@
       if (need.length) F.toCoins(await F.dex.tokens(need)).forEach((c) => known.set(c.mint, c));
       const cards = rows.map((r) => ({ r, c: known.get(r.mint) })).filter((x) => x.c);
       if (!cards.length) { F.$("#flowtrend").classList.add("hidden"); return; }
-      F.$("#flowtrend-row").innerHTML = cards.map(({ r, c }, i) => `<a class="ft-card" href="coin.html?c=${c.mint}">
+      F.$("#flowtrend-row").innerHTML = cards.map(({ r, c }, i) => `<a class="ft-card" href="coin?c=${c.mint}">
         <span class="ft-rank">${i + 1}</span><img src="${F.img(c.image, c.mint)}" alt="">
         <div class="ft-main"><div class="ft-name">$${F.esc(c.symbol)} <span class="muted">${F.usd(c.mcap)}</span></div>
           <div class="ft-meta">${F.ic("users")} ${r.members} ${F.ic("chat")} ${r.posts} ${F.ic("repeat")} ${r.trades} <span class="ft-chg">${F.pct(c.chg.h24)}</span></div></div></a>`).join("");

@@ -14,7 +14,7 @@
       </div>
       <form id="pf" style="display:flex;gap:8px;margin-top:12px"><input class="select" style="flex:1" id="pa" placeholder="Wallet address"><button class="btn btn-ghost">View</button></form></div>`;
     F.$("#pc").onclick = F.openWalletModal;
-    F.$("#pf").onsubmit = (e) => { e.preventDefault(); const v = F.$("#pa").value.trim(); if (F.isAddress(v)) location.href = "profile.html?a=" + v; else F.toast("That's not a valid Solana address", "", "warn"); };
+    F.$("#pf").onsubmit = (e) => { e.preventDefault(); const v = F.$("#pa").value.trim(); if (F.isAddress(v)) location.href = "profile?a=" + v; else F.toast("That's not a valid Solana address", "", "warn"); };
   }
 
   function shell() {
@@ -104,10 +104,10 @@
     if (S.hideDust) list = list.filter((h) => (h.value || 0) >= 1);
     b.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><label class="toggle"><input type="checkbox" id="dust" ${S.hideDust ? "checked" : ""}><span class="sw"></span>Hide small balances</label></div>
       ${list.length ? `<div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:600px"><thead><tr><th>Coin</th><th class="num">Amount</th><th class="num">Price</th><th class="num">24h</th><th class="num">Value</th><th></th></tr></thead><tbody>
-      ${list.map((h) => { const c = h.coin; return `<tr data-href="coin.html?c=${h.mint}" style="cursor:pointer">
+      ${list.map((h) => { const c = h.coin; return `<tr data-href="coin?c=${h.mint}" style="cursor:pointer">
         <td><div class="coin-cell"><img src="${F.img(c?.image, h.mint)}" alt="${F.esc(c?.symbol || "")}"><div><div class="n">${F.esc(c?.name || F.short(h.mint, 6))}</div><div class="s">${c ? "$" + F.esc(c.symbol) : "Unknown token"}</div></div></div></td>
         <td class="num sens">${F.num(h.amount)}</td><td class="num">${F.price(c?.priceUsd)}</td><td class="num">${F.pct(c?.chg?.h24)}</td><td class="num sens"><b>${F.usd(h.value)}</b></td>
-        <td class="num"><a class="btn btn-ghost btn-sm" href="coin.html?c=${h.mint}">Trade</a></td></tr>`; }).join("")}
+        <td class="num"><a class="btn btn-ghost btn-sm" href="coin?c=${h.mint}">Trade</a></td></tr>`; }).join("")}
       </tbody></table></div>` : `<div class="empty-state"><b>No coins yet</b>${S.hideDust && S.holdings.length ? "Only small balances — switch off “Hide small balances” to see them." : "This wallet doesn't hold any tokens."}</div>`}`;
     F.$("#dust").onchange = (e) => { S.hideDust = e.target.checked; F.store.set("hideDust", S.hideDust); renderCoins(); };
   }
@@ -151,7 +151,7 @@
       </div>
       ${cards.length ? `<div class="pnl-h">Trade cards</div>${F.cardGallery(cards, member)}` : ""}
       <div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:640px"><thead><tr><th>Coin</th><th class="num">Bought</th><th class="num">Sold</th><th class="num">Holding</th><th class="num">PnL</th><th></th></tr></thead><tbody>
-      ${rows.map((r) => { const c = r.coin; const ci = cardIx.get(r.mint); return `<tr data-href="coin.html?c=${r.mint}" style="cursor:pointer">
+      ${rows.map((r) => { const c = r.coin; const ci = cardIx.get(r.mint); return `<tr data-href="coin?c=${r.mint}" style="cursor:pointer">
         <td><div class="coin-cell"><img src="${F.img(c?.image, r.mint)}" alt=""><div><div class="n">${F.esc(c?.name || r.symbol || F.short(r.mint))}</div><div class="s">$${F.esc(c?.symbol || r.symbol || "")} · ${r.trades} trade${r.trades > 1 ? "s" : ""}</div></div></div></td>
         <td class="num">${r.bs.toFixed(3)} SOL</td><td class="num">${r.ss.toFixed(3)} SOL</td>
         <td class="num">${r.openVal != null && r.open > 0 ? r.openVal.toFixed(3) + " SOL" : "—"}</td>
@@ -200,14 +200,14 @@
       </div>
       ${cards.length ? `<div class="pnl-h">Paper trade cards</div>${F.cardGallery(cards, member)}` : ""}
       <div class="table-wrap" style="border:0;background:none"><table class="t" style="min-width:640px"><thead><tr><th>Coin</th><th class="num">Bought</th><th class="num">Sold</th><th class="num">Holding</th><th class="num">PnL</th><th></th></tr></thead><tbody>
-      ${all.map(({ p, d }) => { const ci = cardIx.get(p.mint); const pct = d.bought ? (d.profit / d.bought) * 100 : null; return `<tr data-href="coin.html?c=${p.mint}" style="cursor:pointer">
+      ${all.map(({ p, d }) => { const ci = cardIx.get(p.mint); const pct = d.bought ? (d.profit / d.bought) * 100 : null; return `<tr data-href="coin?c=${p.mint}" style="cursor:pointer">
         <td><div class="coin-cell"><img src="${F.img(d.image, p.mint)}" alt=""><div><div class="n">${F.esc(d.name || d.symbol)}</div><div class="s">$${F.esc(d.symbol)} · ${p.trades} trade${p.trades > 1 ? "s" : ""}</div></div></div></td>
         <td class="num">${F.money(d.bought)}</td><td class="num">${F.money(d.sold)}</td>
         <td class="num">${d.holding > 0.004 ? F.money(d.holding) : "—"}</td>
         <td class="num"><b class="${cls(d.profit)}">${sgn(d.profit)}</b><div class="${cls(d.profit)}" style="font-size:12px">${F.fmtPct(pct)}</div></td>
         <td class="num">${ci != null ? `<button class="btn btn-ghost btn-sm" data-card="${ci}">Card</button>` : ""}</td></tr>`; }).join("")}
       </tbody></table></div>
-      <p class="note">Paper trades use $100 of practice money at live prices, since the member's last reset. <a href="leaderboard.html?tab=paper" style="color:var(--text-2)">Paper leaderboard</a></p></div>`;
+      <p class="note">Paper trades use $100 of practice money at live prices, since the member's last reset. <a href="leaderboard?tab=paper" style="color:var(--text-2)">Paper leaderboard</a></p></div>`;
     wirePnlSwitch();
     b.onclick = (e) => { const s = e.target.closest("[data-card]"); if (s) { e.stopPropagation(); return F.openTradeCard(cards[Number(s.dataset.card)], member); } };
   }
@@ -426,7 +426,7 @@
     slot.innerHTML = "";
     if (!F.auth.enabled || !member || !F.auth.profile || F.auth.isMe(addr)) return;
     const { data } = await F.sb.rpc("can_dm", { a: F.auth.profile.id, b: member.id }).catch(() => ({ data: false }));
-    if (data) slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="messages.html?to=${F.esc(member.id)}">${F.icons.chat}Message</a>`;
+    if (data) slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="messages?to=${F.esc(member.id)}">${F.icons.chat}Message</a>`;
     else slot.innerHTML = `<button class="btn btn-ghost btn-sm" disabled title="You can message each other once you both follow each other">${F.icons.chat}Message</button>`;
     if (F.reportBtn) slot.insertAdjacentHTML("beforeend", ` <button class="btn btn-ghost btn-sm" data-report="user:${F.esc(member.id)}" title="Report this member">${F.icons.flag}Report</button>`);
   }
@@ -495,7 +495,7 @@
     if (pn) { pn.className = pn.className.replace(/\bcn-\S+/g, "").trim(); if (member?.cos_name) pn.classList.add("cn-" + member.cos_name); }
     const ptm = F.$("#pteam");
     if (ptm && member && F.sb) F.sb.from("team_members").select("role,teams(id,name,tag,emblem,color)").eq("user_id", member.id).maybeSingle().then(({ data }) => {
-      const t = data?.teams; ptm.innerHTML = t ? `<a class="pteam tc-bd-${F.esc(t.color)}" href="teams.html?t=${t.id}"><span class="t-emb tc-${F.esc(t.color)} sm">${F.emblem(t.emblem)}</span>${F.esc(t.name)} <span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span>${data.role === "owner" ? " " + F.ic("crown") : data.role === "officer" ? " " + F.ic("star") : ""}</a>` : ""; });
+      const t = data?.teams; ptm.innerHTML = t ? `<a class="pteam tc-bd-${F.esc(t.color)}" href="teams?t=${t.id}"><span class="t-emb tc-${F.esc(t.color)} sm">${F.emblem(t.emblem)}</span>${F.esc(t.name)} <span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span>${data.role === "owner" ? " " + F.ic("crown") : data.role === "officer" ? " " + F.ic("star") : ""}</a>` : ""; });
     const pc = F.$("#pcos");
     if (pc) pc.innerHTML = (me && F.openCustomize) ? `<button class="btn btn-ghost btn-sm" id="cosbtn">${F.ic("palette")} Customize</button>` : "";
     const cb = F.$("#cosbtn"); if (cb) cb.onclick = F.openCustomize;

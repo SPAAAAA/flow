@@ -262,7 +262,7 @@
       cache.delete(p.id);
       const fresh = remember(evaluate(await statsFor(p.id)));
       fresh.sort((a, b) => ORDER[b.r] - ORDER[a.r]).slice(0, 3).forEach((a, i) => setTimeout(() =>
-        F.toast(`Achievement unlocked · ${RAR[a.r].name}`, `<span class="ach-toast-ic">${F.achIcon ? F.achIcon(a, true, 34) : a.ic}</span> <b>${F.esc(a.name)}</b> — ${F.esc(a.desc)} <a href="profile.html?a=${p.wallet}&ach=1">View</a>`), i * 1200));
+        F.toast(`Achievement unlocked · ${RAR[a.r].name}`, `<span class="ach-toast-ic">${F.achIcon ? F.achIcon(a, true, 34) : a.ic}</span> <b>${F.esc(a.name)}</b> — ${F.esc(a.desc)} <a href="profile?a=${p.wallet}&ach=1">View</a>`), i * 1200));
     } catch {}
   }
   let lastId;

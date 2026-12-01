@@ -33,7 +33,7 @@
   }
   function renderThreads() {
     const el = F.$("#dm-threads"); if (!el) return;
-    el.innerHTML = S.threads.length ? S.threads.map((t) => { const p = prof(t.other_id); return `<a class="dm-thread ${S.open === t.other_id ? "active" : ""}" href="messages.html?to=${t.other_id}" data-open="${t.other_id}">
+    el.innerHTML = S.threads.length ? S.threads.map((t) => { const p = prof(t.other_id); return `<a class="dm-thread ${S.open === t.other_id ? "active" : ""}" href="messages?to=${t.other_id}" data-open="${t.other_id}">
         <img src="${F.avatarOf(p)}" alt=""><div class="dm-t-main"><div class="dm-t-top"><b>${F.displayName(p)}</b><span class="muted">${F.ago(Date.parse(t.last_at))}</span></div>
         <div class="dm-t-last ${t.unread ? "unread" : ""}">${t.last_from_me ? "You: " : ""}${F.esc(t.last_body.slice(0, 60))}</div></div>
         ${t.unread ? `<span class="nav-badge">${t.unread}</span>` : ""}</a>`; }).join("")
@@ -67,14 +67,14 @@
   async function openConv(otherId) {
     if (!otherId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(otherId))) return; // member ids only
     S.open = otherId; F.dm.openWith = otherId;
-    history.replaceState(null, "", "messages.html?to=" + otherId);
+    history.replaceState(null, "", "messages?to=" + otherId);
     await loadProfiles([otherId]);
     const p = prof(otherId);
     const { data: ok } = await F.sb.rpc("can_dm", { a: me().id, b: otherId });
     const conv = F.$("#dm-conv");
     conv.classList.add("open");
     conv.innerHTML = `<div class="dm-head"><button class="icon-btn dm-back" id="dm-back">←</button>
-        <a href="profile.html?a=${F.esc(p.wallet || "")}" class="follow-who"><img src="${F.avatarOf(p)}" alt=""><div><div class="n">${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</div><div class="s mono">${F.short(p.wallet || "")}</div></div></a></div>
+        <a href="profile?a=${F.esc(p.wallet || "")}" class="follow-who"><img src="${F.avatarOf(p)}" alt=""><div><div class="n">${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</div><div class="s mono">${F.short(p.wallet || "")}</div></div></a></div>
       <div class="dm-msgs" id="dm-msgs"><div class="muted" style="margin:auto">Loading…</div></div>
       ${ok ? `<form class="dm-form" id="dm-form"><input maxlength="1000" placeholder="Write a message…" autocomplete="off"><button class="btn btn-primary btn-sm">${F.icons.send}</button></form>`
            : `<div class="dm-locked">You can message each other once you both follow each other. ${F.followBtn(otherId)}</div>`}`;

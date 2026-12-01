@@ -76,7 +76,7 @@
     document.body.appendChild(m);
     const list = await F.follows.list(id, kind);
     F.$(".follow-list", m).innerHTML = list.length ? list.map((p) => `<div class="follow-row">
-        <a href="profile.html?a=${F.esc(p.wallet)}" class="follow-who"><img src="${F.avatarOf(p)}" alt=""><div><div class="n">${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</div><div class="s mono">${F.short(p.wallet)}</div></div></a>
+        <a href="profile?a=${F.esc(p.wallet)}" class="follow-who"><img src="${F.avatarOf(p)}" alt=""><div><div class="n">${F.displayName(p)} ${F.founderBadge(p.wallet, true)}</div><div class="s mono">${F.short(p.wallet)}</div></div></a>
         ${F.followBtn(p.id)}</div>`).join("")
       : `<p class="muted" style="margin:6px 0 0">${kind === "followers" ? "No followers yet." : "Not following anyone yet."}</p>`;
   };
@@ -101,10 +101,10 @@
     return who;
   }
   function href(n) {
-    if (n.type === "like" || n.type === "comment" || n.type === "mention") return n.post_id ? `post.html?p=${n.post_id}` : "post.html";
-    if (n.type === "buy" || n.type === "sell" || n.type === "team_call") return `coin.html?c=${n.mint}`;
-    if (n.type === "support") return "index.html?support=1";
-    return `profile.html?a=${n.actor?.wallet || ""}`;
+    if (n.type === "like" || n.type === "comment" || n.type === "mention") return n.post_id ? `post?p=${n.post_id}` : "post";
+    if (n.type === "buy" || n.type === "sell" || n.type === "team_call") return `coin?c=${n.mint}`;
+    if (n.type === "support") return "home?support=1";
+    return `profile?a=${n.actor?.wallet || ""}`;
   }
   const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target"), support: F.ic("chat") };
 
@@ -252,7 +252,7 @@
         if (F.dm.openWith === m.sender_id) return;
         F.dm.unread++; paintDm();
         F.sb.from("profiles").select("name,wallet").eq("id", m.sender_id).single().then(({ data }) =>
-          F.toast(`${F.displayName(data || {}, "")}`, `${F.esc(m.body.slice(0, 80))} · <a href="messages.html?to=${m.sender_id}">Reply</a>`));
+          F.toast(`${F.displayName(data || {}, "")}`, `${F.esc(m.body.slice(0, 80))} · <a href="messages?to=${m.sender_id}">Reply</a>`));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "dm_messages", filter: `sender_id=eq.${me().id}` }, ({ new: m }) =>
         document.dispatchEvent(new CustomEvent("flow:dm", { detail: m })))

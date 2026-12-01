@@ -43,7 +43,7 @@
       const res = await F.wallet.confirm(sig);
       t.remove();
       if (res.ok === false) F.toast("Buy failed", `Usually the price moved past your slippage. <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Details</a>`, "err");
-      else { F.toast(`Bought ${amt} SOL of $${F.esc(sym)}`, `<a href="coin.html?c=${mint}">Open coin</a> · <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>`); F.logTrade && F.logTrade({ mint, symbol: sym, side: "buy", signature: sig }); }
+      else { F.toast(`Bought ${amt} SOL of $${F.esc(sym)}`, `<a href="coin?c=${mint}">Open coin</a> · <a href="${F.solscanTx(sig)}" target="_blank" rel="noopener">Solscan</a>`); F.logTrade && F.logTrade({ mint, symbol: sym, side: "buy", signature: sig }); }
     } catch (e) {
       F.toast("Quick buy not completed", F.esc(e.message || String(e)), "err");
     } finally {
@@ -123,7 +123,7 @@
     const P = new Map((profs || []).map((p) => [p.id, p]));
     const sol = await F.solUsd();
     el.innerHTML = `<div class="sup-card"><div class="sup-head"><b>${F.ic("tip")} Top supporters</b><span class="muted">${(+sum.received_sol).toFixed(3)} SOL${sol ? ` (${F.usd(sum.received_sol * sol)})` : ""} from ${sum.supporters} supporter${sum.supporters > 1 ? "s" : ""}</span></div>
-      ${rows.map((r, i) => { const p = P.get(r.sender_id) || { id: r.sender_id, wallet: "" }; return `<a class="sup-row" href="profile.html?a=${F.esc(p.wallet)}"><span class="sup-rank">${F.medal(i)}</span><img src="${F.avatarOf(p)}" alt=""><span class="sup-n">${F.displayName(p)}</span><b>${(+r.sol).toFixed(3)} SOL</b></a>`; }).join("")}
+      ${rows.map((r, i) => { const p = P.get(r.sender_id) || { id: r.sender_id, wallet: "" }; return `<a class="sup-row" href="profile?a=${F.esc(p.wallet)}"><span class="sup-rank">${F.medal(i)}</span><img src="${F.avatarOf(p)}" alt=""><span class="sup-n">${F.displayName(p)}</span><b>${(+r.sol).toFixed(3)} SOL</b></a>`; }).join("")}
       <p class="note" style="margin:8px 0 0">Every tip is checked on the Solana blockchain.</p></div>`;
   };
 
@@ -171,13 +171,13 @@
     a.dataset.tt = key;
     const old = a.querySelector(".ttag.auto") || (a.nextElementSibling?.classList?.contains("auto") ? a.nextElementSibling : null); if (old) old.remove();
     if (!t || a.closest(".t-mem-who,.t-mine,.t-hero,.nav,.adm-who,.tip-to,.toast,.notif-txt")) return;
-    const pill = `<a class="ttag auto tc-${F.esc(t.color)}" href="teams.html?t=${t.id}" title="Team ${F.esc(t.name || t.tag)}">${F.esc(t.tag)}</a>`;
+    const pill = `<a class="ttag auto tc-${F.esc(t.color)}" href="teams?t=${t.id}" title="Team ${F.esc(t.name || t.tag)}">${F.esc(t.tag)}</a>`;
     const nameEl = a.querySelector(".n,.post-name,.msg-name,.room-n,b");
     if (a.querySelector("img")) { if (nameEl) nameEl.insertAdjacentHTML("afterend", pill.replace("<a ", "<span ").replace("</a>", "</span>")); }
     else if (a.textContent.trim() && !a.closest("#pname")) a.insertAdjacentHTML("afterend", pill);
   }
   function applyCos(root = document) {
-    F.$$('a[href*="profile.html?a="]', root).forEach((a) => {
+    F.$$('a[href*="profile?a="]', root).forEach((a) => {
       let w; try { w = new URL(a.href).searchParams.get("a"); } catch { return; }
       if (!w) return;
       applyTeamTag(a, w);
@@ -233,12 +233,12 @@
         const tag = x?.plan ? `<span class="plan-badge sm ${x.plan}" style="--c:${F.PLAN_INFO[x.plan].color}">${F.PLAN_INFO[x.plan].name.toUpperCase()}</span>` : "";
         return `<button class="cos-tile ${on ? "on" : ""} ${ok ? "" : "locked"}" data-ck="${k}" data-cv="${x ? x.id : ""}" ${ok ? "" : 'data-locked="1"'} title="${x ? F.esc(x.req) : "None"}">${tag ? `<span class="cos-tag">${tag}</span>` : ""}${prev}<span class="cos-t-n">${x ? F.esc(x.name) : "None"}</span>${ok ? "" : `<span class="cos-lock">${F.ic("unlock")} Get ${F.esc(x.req)}</span>`}</button>`; };
       const pl = F.planOf?.(p.wallet);
-      F.$("#cos-plan", m).innerHTML = pl ? "" : `<a class="cos-up" href="upgrade.html"><span>${F.icons.upgrade || ""}<b>You're on Free.</b> Upgrade to Plus, Pro or Elite to unlock these looks.</span><span class="btn btn-primary btn-sm">See plans</span></a>`;
+      F.$("#cos-plan", m).innerHTML = pl ? "" : `<a class="cos-up" href="upgrade"><span>${F.icons.upgrade || ""}<b>You're on Free.</b> Upgrade to Plus, Pro or Elite to unlock these looks.</span><span class="btn btn-primary btn-sm">See plans</span></a>`;
       F.$("#cos-body", m).innerHTML = [["frame", "Avatar frames"], ["name", "Name colors"], ["fx", "Banner effects"]].map(([k, t]) => `<div class="cos-sec"><b>${t}</b><div class="cos-grid">${tile(k, null)}${COS[k].filter((x) => x.id !== "founder" || un.out.frame.has("founder")).map((x) => tile(k, x)).join("")}</div></div>`).join("")
         + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px"><span class="muted" style="font-size:12px">${pl ? `Your plan: ${F.PLAN_INFO[pl.plan].name} until ${new Date(pl.until).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : "Free plan"}</span><button class="btn btn-primary" id="cos-save">Save look</button></div>`;
       F.$("#cos-save", m).onclick = save;
     };
-    m.addEventListener("click", (e) => { const t = e.target.closest("[data-ck]"); if (!t) return; if (t.dataset.locked) { location.href = "upgrade.html"; return; } sel[t.dataset.ck] = t.dataset.cv || null; draw(); });
+    m.addEventListener("click", (e) => { const t = e.target.closest("[data-ck]"); if (!t) return; if (t.dataset.locked) { location.href = "upgrade"; return; } sel[t.dataset.ck] = t.dataset.cv || null; draw(); });
     async function save() {
       const b = F.$("#cos-save", m); b.disabled = true;
       const { data, error } = await F.sb.from("profiles").update({ cos_frame: sel.frame, cos_name: sel.name, cos_fx: sel.fx }).eq("id", p.id).select().single();
@@ -282,7 +282,7 @@
       ${t ? `<p style="margin:0 0 12px;font-size:13px">Tell <b>${F.esc(t.name)}</b> <span class="ttag tc-${F.esc(t.color)}">${F.esc(t.tag)}</span> about <b>$${F.esc(coin.symbol)}</b> (MC ${F.usd(coin.mcap)}). Every teammate gets a notification with a quick Buy button, and the call's performance is tracked.</p>
         <input class="input" id="ct-note" maxlength="140" placeholder="Why this coin? (optional)">
         <button class="btn btn-primary" style="width:100%;margin-top:12px" id="ct-go">${F.ic("target")} Call $${F.esc(coin.symbol)}</button>`
-        : `<p style="margin:0 0 12px;font-size:13px">Join or create a team to call coins to your teammates.</p><a class="btn btn-primary" style="width:100%" href="teams.html">Find a team</a>`}</div></div>`);
+        : `<p style="margin:0 0 12px;font-size:13px">Join or create a team to call coins to your teammates.</p><a class="btn btn-primary" style="width:100%" href="teams">Find a team</a>`}</div></div>`);
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); });
     document.body.appendChild(m);
     const go = F.$("#ct-go", m);
@@ -291,7 +291,7 @@
       const note = F.$("#ct-note", m).value.trim() || null;
       const { error } = await F.sb.from("team_calls").insert({ team_id: t.id, user_id: me().id, mint: coin.mint, symbol: (coin.symbol || "").slice(0, 20), note });
       if (error) { go.disabled = false; return F.toast("Not called", F.esc(error.message.replace(/^.*?: /, "")), "warn"); }
-      m.remove(); F.toast(`Called $${F.esc(coin.symbol)} to ${F.esc(t.name)}`, `<a href="teams.html?t=${t.id}&tab=calls">See team calls</a>`);
+      m.remove(); F.toast(`Called $${F.esc(coin.symbol)} to ${F.esc(t.name)}`, `<a href="teams?t=${t.id}&tab=calls">See team calls</a>`);
     };
   };
 
@@ -305,8 +305,8 @@
     const list = F.$("#room-list", el);
     const SELR = "id,body,created_at,user_id,profiles!coin_chat_user_id_fkey(id,wallet,name,avatar_url)";
     const row = (m) => { const p = m.profiles || {}; const mine = me()?.id === m.user_id;
-      return `<div class="room-msg" data-rid="${m.id}"><a href="profile.html?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a><div class="room-b">
-        <div class="room-top"><a href="profile.html?a=${F.esc(p.wallet || "")}" class="room-n">${F.displayName(p)}</a>${F.founderBadge(p.wallet, true)}${F.htag(p.wallet, m.user_id, mint)}<span class="room-t">${new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${mine || me()?.is_admin ? `<button class="msg-del" data-rdel="${m.id}" title="Delete">×</button>` : ""}</div>
+      return `<div class="room-msg" data-rid="${m.id}"><a href="profile?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a><div class="room-b">
+        <div class="room-top"><a href="profile?a=${F.esc(p.wallet || "")}" class="room-n">${F.displayName(p)}</a>${F.founderBadge(p.wallet, true)}${F.htag(p.wallet, m.user_id, mint)}<span class="room-t">${new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>${mine || me()?.is_admin ? `<button class="msg-del" data-rdel="${m.id}" title="Delete">×</button>` : ""}</div>
         <div class="room-txt">${F.esc(m.body).replace(/\$([A-Za-z][A-Za-z0-9]{1,11})\b/g, '<b class="msg-tk">$$$1</b>')}</div></div></div>`; };
     const near = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
     const draw = (stick) => { list.innerHTML = S.msgs.length ? S.msgs.map(row).join("") : `<div class="room-empty">No messages yet.<br><span class="muted">Start the conversation about $${F.esc(symbol || "")}</span></div>`; if (stick) list.scrollTop = list.scrollHeight; };

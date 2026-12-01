@@ -39,7 +39,7 @@
     const mine = F.$("#t-mine");
     if (tid) {
       const { data: t } = await F.sb.from("teams").select("*").eq("id", tid).single();
-      mine.innerHTML = t ? `<a class="t-mine tc-bg-${F.esc(t.color)}" href="teams.html?t=${t.id}">${emblem(t, "lg")}<div style="min-width:0;flex:1"><div class="muted" style="font-size:12px">Your team</div><div class="t-name">${F.esc(t.name)} ${tagPill(t)}</div></div><span class="btn btn-primary btn-sm">Open team →</span></a>` : "";
+      mine.innerHTML = t ? `<a class="t-mine tc-bg-${F.esc(t.color)}" href="teams?t=${t.id}">${emblem(t, "lg")}<div style="min-width:0;flex:1"><div class="muted" style="font-size:12px">Your team</div><div class="t-name">${F.esc(t.name)} ${tagPill(t)}</div></div><span class="btn btn-primary btn-sm">Open team →</span></a>` : "";
     } else {
       mine.innerHTML = `<div class="t-cta"><div><b>You're not in a team yet</b><div class="muted" style="font-size:13px">Create your own team or join one below. Team members' season points add up on the team leaderboard.</div></div>
         <button class="btn btn-primary" id="t-create">+ Create a team</button></div>`;
@@ -61,7 +61,7 @@
     if (!rows.length) { box.innerHTML = `<div class="empty-state"><b>No teams yet</b>Be the first — create a team and invite your friends.</div>`; return; }
     box.innerHTML = `<p class="note" style="margin:0 0 10px">${F.esc(F.season?.label() || "This season")} · points from every member add up. Season ends on the 1st.</p>
       <div class="table-wrap" style="border:0;background:none"><table class="t"><thead><tr><th>#</th><th>Team</th><th class="num">Members</th><th class="num">Season points</th><th>MVP</th><th></th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr data-href="teams.html?t=${r.team_id}" style="cursor:pointer" class="${S.myTeam?.team_id === r.team_id ? "me-row" : ""}">
+      ${rows.map((r, i) => `<tr data-href="teams?t=${r.team_id}" style="cursor:pointer" class="${S.myTeam?.team_id === r.team_id ? "me-row" : ""}">
         <td class="rank-num">${F.medal(i)}</td>
         <td><div class="coin-cell">${emblem(r)}<div><div class="n">${F.esc(r.name)} ${tagPill(r)}</div><div class="s">${r.join_mode === "open" ? "Open to join" : "Request to join"}</div></div></div></td>
         <td class="num">${r.members}/${CAP}</td><td class="num"><b>${(+r.points).toLocaleString()}</b></td>
@@ -82,7 +82,7 @@
     const counts = new Map();
     if (teams.length) { const { data: m } = await F.sb.from("team_members").select("team_id").in("team_id", teams.map((x) => x.id)); (m || []).forEach((r) => counts.set(r.team_id, (counts.get(r.team_id) || 0) + 1)); }
     const el = F.$("#t-list"); if (!el) return;
-    el.innerHTML = teams.length ? `<div class="t-grid">${teams.map((x) => { const n = counts.get(x.id) || 0; return `<a class="t-card tc-bd-${F.esc(x.color)}" href="teams.html?t=${x.id}">
+    el.innerHTML = teams.length ? `<div class="t-grid">${teams.map((x) => { const n = counts.get(x.id) || 0; return `<a class="t-card tc-bd-${F.esc(x.color)}" href="teams?t=${x.id}">
         <div class="t-card-top">${emblem(x, "md")}<div style="min-width:0"><div class="t-name">${F.esc(x.name)}</div>${tagPill(x)}</div></div>
         <div class="t-desc">${x.description ? F.esc(x.description) : '<span class="muted">No description</span>'}</div>
         <div class="t-card-foot"><span>${F.icons.users} ${n}/${CAP}</span><span class="${n >= CAP ? "down" : "muted"}">${n >= CAP ? "Full" : x.join_mode === "open" ? "Open" : "Request"}</span></div></a>`; }).join("")}</div>`
@@ -131,7 +131,7 @@
       if (!/^[A-Z0-9]{2,5}$/.test(tag)) { b.disabled = false; return F.toast("Check the tag", "2–5 letters or numbers, like SHARK", "warn"); }
       const { data, error } = await F.sb.rpc("team_create", { p_name: name, p_tag: tag, p_desc: desc, p_emblem: sel.emblem, p_color: sel.color, p_mode: sel.mode });
       b.disabled = false; if (error) return err(error);
-      m.remove(); F.toast(`Team ${F.esc(name)} created`, "Share the link so friends can join."); F.teamsForget && F.teamsForget(); location.href = "teams.html?t=" + data;
+      m.remove(); F.toast(`Team ${F.esc(name)} created`, "Share the link so friends can join."); F.teamsForget && F.teamsForget(); location.href = "teams?t=" + data;
     };
   }
   const createModal = () => teamForm(null);
@@ -144,7 +144,7 @@
       F.sb.from("team_members").select("user_id,role,joined_at").eq("team_id", tid),
       myTeamId(),
     ]);
-    if (!t) { root.innerHTML = `<div class="empty-state"><b>Team not found</b>It may have been closed. <div style="margin-top:12px"><a class="btn btn-ghost" href="teams.html">All teams</a></div></div>`; return; }
+    if (!t) { root.innerHTML = `<div class="empty-state"><b>Team not found</b>It may have been closed. <div style="margin-top:12px"><a class="btn btn-ghost" href="teams">All teams</a></div></div>`; return; }
     document.title = `${t.name} [${t.tag}] — ${F.cfg.siteName}`;
     const members = mem || [];
     await loadProfs(members.map((m) => m.user_id));
@@ -162,7 +162,7 @@
       : full ? `<span class="down" style="font-weight:700">Team is full</span>`
       : requested ? `<button class="btn btn-ghost" id="t-cancel">Request sent · Cancel</button>`
       : `<button class="btn btn-primary" id="t-join">${t.join_mode === "open" ? "Join team" : "Request to join"}</button>`;
-    root.innerHTML = `<a class="linkish" href="teams.html" style="font-size:13px">← All teams</a>
+    root.innerHTML = `<a class="linkish" href="teams" style="font-size:13px">← All teams</a>
       <div class="t-hero tc-bg-${F.esc(t.color)}">${emblem(t, "xl")}
         <div class="t-hero-main"><div class="t-hero-name">${F.esc(t.name)} ${tagPill(t)}</div>
           <div class="t-hero-desc">${t.description ? F.esc(t.description) : ""}</div>
@@ -176,9 +176,9 @@
     if (ids.cancel) ids.cancel.onclick = async () => { await F.sb.rpc("team_cancel_request", { tid: t.id }); teamPage(t.id); };
     if (ids.leave) ids.leave.onclick = async () => {
       const b = ids.leave; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = myRole === "owner" && members.length > 1 ? "Leave? Ownership passes on — click again" : "Click again to leave"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Leave team"; } }, 3500); return; }
-      const { error } = await F.sb.rpc("team_leave"); if (error) return err(error); F.toast("You left the team", ""); F.teamsForget && F.teamsForget(); location.href = "teams.html"; };
+      const { error } = await F.sb.rpc("team_leave"); if (error) return err(error); F.toast("You left the team", ""); F.teamsForget && F.teamsForget(); location.href = "teams"; };
     if (ids.edit) ids.edit.onclick = () => teamForm(t);
-    F.$("#t-share").onclick = () => F.copy(new URL("teams.html?t=" + t.id, location.href).href, "Team link copied");
+    F.$("#t-share").onclick = () => F.copy(new URL("teams?t=" + t.id, location.href).href, "Team link copied");
     let tab = ["chat", "calls", "voice"].includes(F.qs("tab")) && myRole ? F.qs("tab") : "members";
     const tabs = F.$("#tp-tabs");
     const draw = () => {
@@ -202,7 +202,7 @@
     box.innerHTML = `<div class="t-members">${list.map((m) => { const p = P(m.user_id), p2 = pts.get(m.user_id) || 0, rk = F.season ? F.season.rankOf(p2) : null, self = me()?.id === m.user_id;
       const canKick = !self && (myRole === "owner" || (myRole === "officer" && m.role === "member"));
       const own = myRole === "owner" && !self;
-      return `<div class="t-mem" data-u="${m.user_id}"><a class="t-mem-who" href="profile.html?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span></a>
+      return `<div class="t-mem" data-u="${m.user_id}"><a class="t-mem-who" href="profile?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span></a>
         <span class="t-role r-${m.role}">${ROLE[m.role]}</span>${rk ? `<span class="rk rk-${rk.id}">${rk.ic} ${p2.toLocaleString()}</span>` : ""}
         <span style="flex:1"></span>
         ${own ? (m.role === "member" ? `<button class="btn btn-ghost btn-sm" data-ma="officer">Make officer</button>` : `<button class="btn btn-ghost btn-sm" data-ma="member">Remove officer</button>`) + `<button class="btn btn-ghost btn-sm" data-ma="owner">Make owner</button>` : ""}
@@ -222,7 +222,7 @@
     const { data } = await F.sb.from("team_requests").select("user_id,created_at").eq("team_id", t.id).order("created_at");
     const rows = data || [];
     await loadProfs(rows.map((r) => r.user_id));
-    box.innerHTML = rows.length ? `<div class="t-members">${rows.map((r) => { const p = P(r.user_id); return `<div class="t-mem" data-u="${r.user_id}"><a class="t-mem-who" href="profile.html?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span></a><span class="muted" style="font-size:12px">${F.ago(Date.parse(r.created_at))} ago</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-rq="0">Decline</button><button class="btn btn-primary btn-sm" data-rq="1">Accept</button></div>`; }).join("")}</div>`
+    box.innerHTML = rows.length ? `<div class="t-members">${rows.map((r) => { const p = P(r.user_id); return `<div class="t-mem" data-u="${r.user_id}"><a class="t-mem-who" href="profile?a=${F.esc(p.wallet)}"><img src="${F.avatarOf(p)}" alt=""><span class="n">${F.displayName(p)}</span></a><span class="muted" style="font-size:12px">${F.ago(Date.parse(r.created_at))} ago</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-rq="0">Decline</button><button class="btn btn-primary btn-sm" data-rq="1">Accept</button></div>`; }).join("")}</div>`
       : `<p class="muted" style="padding:10px">No pending requests.</p>`;
     box.onclick = async (e) => {
       const b = e.target.closest("[data-rq]"); if (!b) return;
@@ -238,7 +238,7 @@
       <form class="room-form" id="tc-form"><input maxlength="500" placeholder="Message your team…" autocomplete="off"><button class="btn btn-primary btn-sm">${F.icons.send}</button></form></div>`;
     const list = F.$("#tc-list"), seen = new Set(); let msgs = [];
     const SELC = "id,body,created_at,user_id,profiles!team_chat_user_id_fkey(id,wallet,name,avatar_url)";
-    const row = (m) => { const p = m.profiles || P(m.user_id); return `<div class="room-msg"><a href="profile.html?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a><div class="room-b"><div class="room-top"><a href="profile.html?a=${F.esc(p.wallet || "")}" class="room-n">${F.displayName(p)}</a><span class="room-t">${new Date(m.created_at).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</span></div><div class="room-txt">${F.esc(m.body)}</div></div></div>`; };
+    const row = (m) => { const p = m.profiles || P(m.user_id); return `<div class="room-msg"><a href="profile?a=${F.esc(p.wallet || "")}"><img src="${F.avatarOf(p)}" alt=""></a><div class="room-b"><div class="room-top"><a href="profile?a=${F.esc(p.wallet || "")}" class="room-n">${F.displayName(p)}</a><span class="room-t">${new Date(m.created_at).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</span></div><div class="room-txt">${F.esc(m.body)}</div></div></div>`; };
     const draw = (stick) => { list.innerHTML = msgs.length ? msgs.map(row).join("") : `<div class="room-empty">Say hi to your team.</div>`; if (stick) list.scrollTop = list.scrollHeight; };
     const add = (m) => { if (seen.has(m.id)) return; seen.add(m.id); const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80; msgs.push(m); draw(near); };
     F.sb.from("team_chat").select(SELC).eq("team_id", t.id).order("created_at", { ascending: false }).limit(100).then(({ data }) => { msgs = (data || []).reverse(); msgs.forEach((m) => seen.add(m.id)); draw(true); });
@@ -278,9 +278,9 @@
     const coins = await F.coinsByMint(rows.map((r) => r.mint));
     const myRoleNow = S.myTeam?.role;
     el.innerHTML = `<div class="tcalls">${rows.map((r) => { const c = coins.get(r.mint), p = r.profiles || P(r.user_id);
-      return `<div class="tcall" data-cid="${r.id}"><a href="coin.html?c=${F.esc(r.mint)}"><img class="tcall-img" src="${F.img(c?.image, r.mint)}" alt=""></a>
-        <div class="tcall-main"><div class="tcall-top-row"><a href="coin.html?c=${F.esc(r.mint)}" class="tcall-sym">$${F.esc(c?.symbol || r.symbol || F.short(r.mint))}</a><span class="muted" style="font-size:12px">${c ? F.usd(c.mcap) + " MC now" : ""}</span><span class="tcall-perf" data-m="${F.esc(r.mint)}" data-at="${Date.parse(r.created_at)}"></span></div>
-          <div class="tcall-by"><img src="${F.avatarOf(p)}" alt=""><a href="profile.html?a=${F.esc(p.wallet || "")}">${F.displayName(p)}</a><span class="muted">· ${F.ago(Date.parse(r.created_at))} ago</span></div>
+      return `<div class="tcall" data-cid="${r.id}"><a href="coin?c=${F.esc(r.mint)}"><img class="tcall-img" src="${F.img(c?.image, r.mint)}" alt=""></a>
+        <div class="tcall-main"><div class="tcall-top-row"><a href="coin?c=${F.esc(r.mint)}" class="tcall-sym">$${F.esc(c?.symbol || r.symbol || F.short(r.mint))}</a><span class="muted" style="font-size:12px">${c ? F.usd(c.mcap) + " MC now" : ""}</span><span class="tcall-perf" data-m="${F.esc(r.mint)}" data-at="${Date.parse(r.created_at)}"></span></div>
+          <div class="tcall-by"><img src="${F.avatarOf(p)}" alt=""><a href="profile?a=${F.esc(p.wallet || "")}">${F.displayName(p)}</a><span class="muted">· ${F.ago(Date.parse(r.created_at))} ago</span></div>
           ${r.note ? `<div class="tcall-note">“${F.esc(r.note)}”</div>` : ""}</div>
         <div class="tcall-act">${c && F.qbBtn ? F.qbBtn(c).replace('class="qb-btn"', 'class="qb-btn inline"') : ""}${r.user_id === me()?.id || ["owner", "officer"].includes(myRoleNow) ? `<button class="msg-del" style="opacity:1" data-cdel="${r.id}" title="Delete">×</button>` : ""}</div></div>`; }).join("")}</div>`;
     el.onclick = async (e) => { const d = e.target.closest("[data-cdel]"); if (!d) return; await F.sb.from("team_calls").delete().eq("id", Number(d.dataset.cdel)); loadCalls(t); };

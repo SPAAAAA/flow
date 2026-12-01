@@ -2,6 +2,14 @@
 (function () {
   // Never run inside someone else's frame: stops click-jacking tricks that overlay fake buttons on wallet actions.
   if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.innerHTML = ""; } return; }
+  // clean addresses: flow-solana.nl/home, /profile, /coin … (old .html links still work and get tidied)
+  try {
+    const p = location.pathname;
+    let n = null;
+    if (/(^|\/)(index(\.html)?)?$/.test(p) && !/\/home$/.test(p)) n = p.replace(/(index(\.html)?)?$/, "home");
+    else if (/\.html$/.test(p) && !/404\.html$/.test(p)) n = p.replace(/\.html$/, "");
+    if (n && n !== p && location.protocol !== "file:") history.replaceState(history.state, "", n + location.search + location.hash);
+  } catch {}
   const CFG = window.FLOW_CONFIG;
   const F = (window.FLOW = {});
   F.cfg = CFG;
@@ -550,11 +558,11 @@
       e.stopPropagation();
       const ex = F.$("#wdrop"); if (ex) return ex.remove();
       const d = F.h(paper ? `<div class="dropdown" id="wdrop">
-        <a href="profile.html?a=${pk}&tab=pnl&pnl=paper">${F.icons.user}My paper trades</a>
-        <a href="leaderboard.html?tab=paper">${F.ic ? F.ic("trophy") : ""}Paper leaderboard</a>
+        <a href="profile?a=${pk}&tab=pnl&pnl=paper">${F.icons.user}My paper trades</a>
+        <a href="leaderboard?tab=paper">${F.ic ? F.ic("trophy") : ""}Paper leaderboard</a>
         <button data-act="paperoff">${F.icons.logout}Back to my real wallet</button></div>`
         : `<div class="dropdown" id="wdrop">
-        <a href="profile.html?a=${pk}">${F.icons.user}My profile</a>
+        <a href="profile?a=${pk}">${F.icons.user}My profile</a>
         <button data-act="copy">${F.icons.copy}Copy address</button>
         <a href="${F.solscanAcc(pk)}" target="_blank" rel="noopener">${F.icons.ext}View on Solscan</a>
         <button data-act="out">${F.icons.logout}Disconnect</button></div>`);
@@ -572,22 +580,22 @@
 
   /* ================= Layout ================= */
   const NAV = [
-    { href: "index.html", label: "Home", icon: "home", key: "home", group: "Discover" },
-    { href: "leaderboard.html", label: "Leaderboard", icon: "trophy", key: "leaderboard" },
-    { href: "index.html?tab=watchlist", label: "Watchlist", icon: "star", key: "watchlist" },
-    { href: "teams.html", label: "Teams", icon: "users", key: "teams", group: "Community" },
-    { href: "post.html", label: "Post", icon: "edit", key: "post" },
-    { href: "messages.html", label: "Messages", icon: "chat", key: "messages" },
-    { href: "profile.html", label: "Profile", icon: "user", key: "profile", group: "You" },
-    { href: "upgrade.html", label: "Upgrade", icon: "upgrade", key: "upgrade" },
-    { href: "about.html", label: "How it works", icon: "info", key: "about" },
+    { href: "home", label: "Home", icon: "home", key: "home", group: "Discover" },
+    { href: "leaderboard", label: "Leaderboard", icon: "trophy", key: "leaderboard" },
+    { href: "home?tab=watchlist", label: "Watchlist", icon: "star", key: "watchlist" },
+    { href: "teams", label: "Teams", icon: "users", key: "teams", group: "Community" },
+    { href: "post", label: "Post", icon: "edit", key: "post" },
+    { href: "messages", label: "Messages", icon: "chat", key: "messages" },
+    { href: "profile", label: "Profile", icon: "user", key: "profile", group: "You" },
+    { href: "upgrade", label: "Upgrade", icon: "upgrade", key: "upgrade" },
+    { href: "about", label: "How it works", icon: "info", key: "about" },
   ];
   const TABBAR = [
-    { href: "index.html", label: "Home", icon: "home", key: "home" },
-    { href: "leaderboard.html", label: "Leaders", icon: "trophy", key: "leaderboard" },
-    { href: "post.html", label: "Post", icon: "edit", key: "post" },
-    { href: "messages.html", label: "Chat", icon: "chat", key: "messages" },
-    { href: "profile.html", label: "Profile", icon: "user", key: "profile" },
+    { href: "home", label: "Home", icon: "home", key: "home" },
+    { href: "leaderboard", label: "Leaders", icon: "trophy", key: "leaderboard" },
+    { href: "post", label: "Post", icon: "edit", key: "post" },
+    { href: "messages", label: "Chat", icon: "chat", key: "messages" },
+    { href: "profile", label: "Profile", icon: "user", key: "profile" },
   ];
   F.layout = (active) => {
     const body = document.body;
@@ -598,13 +606,13 @@
     const footSocials = Object.keys(SOC).filter((k) => soc[k]).map((k) => `<a href="${F.esc(soc[k])}" target="_blank" rel="noopener">${F.icons[k]}<span>${SOC[k]}</span></a>`).join("");
     const app = F.h(`<div class="app">
       <aside class="sidebar" id="sidebar">
-        <a class="brand" href="index.html"><span class="brand-mark">${F.logo}</span><span class="brand-name">${F.esc(CFG.siteName)}</span></a>
+        <a class="brand" href="home"><span class="brand-mark">${F.logo}</span><span class="brand-name">${F.esc(CFG.siteName)}</span></a>
         <nav class="nav">${NAV.map((n) => `${n.group ? `<div class="nav-label">${n.group}</div>` : ""}<a href="${n.href}" class="${n.key === active ? "active" : ""}" data-nav="${n.key}">${F.icons[n.icon]}${n.label}</a>`).join("")}</nav>
         <button type="button" class="nav-staff" id="contact-staff">${F.icons.chat}Contact staff</button>
         <div class="side-invite" id="side-invite"><b>Invite friends</b><span>Earn +100 XP for every friend who joins ${F.esc(CFG.siteName)}.</span><button type="button" id="side-invite-btn">Copy invite link</button></div>
         <div class="sidebar-foot">
           ${socials ? `<div class="socials">${socials}</div>` : ""}
-          <div class="links"><a href="about.html#faq">FAQ</a><a href="about.html#terms">Terms</a><a href="about.html#risk">Risk</a></div>
+          <div class="links"><a href="about#faq">FAQ</a><a href="about#terms">Terms</a><a href="about#risk">Risk</a></div>
           <div>© ${new Date().getFullYear()} ${F.esc(CFG.siteName)}</div>
         </div>
       </aside>
@@ -651,7 +659,7 @@
       try {
         const coins = (await F.loadUniverse()).filter((c) => c.chg && c.chg.h1 != null).sort((a, b) => (b.vol.h1 || 0) - (a.vol.h1 || 0)).slice(0, 24);
         if (!coins.length) return;
-        const item = (c) => `<a class="tp" href="coin.html?c=${c.mint}"><img src="${F.img(c.image, c.mint)}" alt="" loading="lazy"><b>${F.esc(c.symbol)}</b><span class="mono">${F.price(c.priceUsd)}</span><span class="mono ${c.chg.h1 >= 0 ? "up" : "down"}">${c.chg.h1 >= 0 ? "+" : ""}${c.chg.h1.toFixed(Math.abs(c.chg.h1) >= 100 ? 0 : 1)}%</span></a>`;
+        const item = (c) => `<a class="tp" href="coin?c=${c.mint}"><img src="${F.img(c.image, c.mint)}" alt="" loading="lazy"><b>${F.esc(c.symbol)}</b><span class="mono">${F.price(c.priceUsd)}</span><span class="mono ${c.chg.h1 >= 0 ? "up" : "down"}">${c.chg.h1 >= 0 ? "+" : ""}${c.chg.h1.toFixed(Math.abs(c.chg.h1) >= 100 ? 0 : 1)}%</span></a>`;
         const row = coins.map(item).join("");
         const t = F.$("#tape-track"); t.innerHTML = row + row;
         t.style.animationDuration = Math.max(40, coins.length * 4) + "s";
@@ -675,15 +683,15 @@
       const q = inp.value.trim();
       if (!q) return close();
       if (F.isAddress(q)) {
-        show(`<a href="coin.html?c=${q}"><span class="badge blue">Coin</span><span class="mono">${F.short(q, 8)}</span><span class="muted" style="margin-left:auto">Open coin</span></a>
-              <a href="profile.html?a=${q}"><span class="badge">Wallet</span><span class="mono">${F.short(q, 8)}</span><span class="muted" style="margin-left:auto">Open profile</span></a>`);
+        show(`<a href="coin?c=${q}"><span class="badge blue">Coin</span><span class="mono">${F.short(q, 8)}</span><span class="muted" style="margin-left:auto">Open coin</span></a>
+              <a href="profile?a=${q}"><span class="badge">Wallet</span><span class="mono">${F.short(q, 8)}</span><span class="muted" style="margin-left:auto">Open profile</span></a>`);
         return;
       }
       show('<div class="empty">Searching…</div>');
       try {
         const coins = F.toCoins(await F.dex.search(q)).sort((a, b) => (b.liq || 0) - (a.liq || 0)).slice(0, 10);
         if (inp.value.trim() !== q) return;
-        show(coins.length ? coins.map((c) => `<a href="coin.html?c=${c.mint}"><img src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}" style="width:32px;height:32px;border-radius:8px;object-fit:cover"><div style="min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${F.esc(c.name)} <span class="muted">$${F.esc(c.symbol)}</span></div><div class="muted" style="font-size:12px">MC ${F.usd(c.mcap)} · ${F.esc(c.dexId)}</div></div><div style="margin-left:auto;text-align:right;font-size:12px">${F.pct(c.chg.h24)}</div></a>`).join("") : '<div class="empty">No Solana coins found</div>');
+        show(coins.length ? coins.map((c) => `<a href="coin?c=${c.mint}"><img src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}" style="width:32px;height:32px;border-radius:8px;object-fit:cover"><div style="min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${F.esc(c.name)} <span class="muted">$${F.esc(c.symbol)}</span></div><div class="muted" style="font-size:12px">MC ${F.usd(c.mcap)} · ${F.esc(c.dexId)}</div></div><div style="margin-left:auto;text-align:right;font-size:12px">${F.pct(c.chg.h24)}</div></a>`).join("") : '<div class="empty">No Solana coins found</div>');
       } catch (e) { show(`<div class="empty">Search failed: ${F.esc(e.message)}</div>`); }
     };
     inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 280); });
@@ -708,14 +716,14 @@
       <h3>Welcome to ${F.esc(CFG.siteName)}</h3>
       <p>Trade live Solana meme coins straight from your own wallet. Prices move extremely fast and most meme coins go to zero — only trade what you can afford to lose.</p>
       <button class="btn btn-primary" style="width:100%" id="ack">I understand — continue</button>
-      <p class="note" style="margin-top:12px">By continuing you agree to the <a href="about.html#terms" style="text-decoration:underline">Terms</a> and confirm you are 18 or older and allowed to trade crypto assets where you live.</p>
+      <p class="note" style="margin-top:12px">By continuing you agree to the <a href="about#terms" style="text-decoration:underline">Terms</a> and confirm you are 18 or older and allowed to trade crypto assets where you live.</p>
     </div></div>`);
     F.$("#ack", m).onclick = () => { F.store.set("ack", true); m.remove(); };
     document.body.appendChild(m);
   }
 
   /* ---------------- shared coin card ---------------- */
-  F.coinCard = (c) => `<a class="card" href="coin.html?c=${c.mint}">
+  F.coinCard = (c) => `<a class="card" href="coin?c=${c.mint}">
     <div class="card-top">
       <img class="thumb" loading="lazy" src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}">
       <div class="info">
@@ -736,7 +744,7 @@
       <div class="kv"><span>24h</span><b>${F.pct(c.chg.h24)}</b></div>
     </div>${F.starBtn(c.mint)}${F.qbBtn ? F.qbBtn(c) : ""}</a>`;
 
-  F.coinRow = (c, i) => `<tr data-href="coin.html?c=${c.mint}" style="cursor:pointer">
+  F.coinRow = (c, i) => `<tr data-href="coin?c=${c.mint}" style="cursor:pointer">
     <td class="rank-num">${i + 1}</td>
     <td><div class="coin-cell"><img loading="lazy" src="${F.img(c.image, c.mint)}" alt="${F.esc(c.symbol)}"><div><div class="n">${F.esc(c.name)}</div><div class="s">$${F.esc(c.symbol)} · ${F.ago(c.createdAt)}</div></div></div></td>
     <td class="num">${F.price(c.priceUsd)}</td>

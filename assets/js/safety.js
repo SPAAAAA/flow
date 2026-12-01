@@ -61,7 +61,7 @@
     const nav = F.$(".nav");
     let a = F.$('.nav a[data-nav="admin"]');
     if (p?.is_admin && nav && !a) {
-      a = F.h(`<a href="admin.html" data-nav="admin" class="${/admin\.html$/.test(location.pathname) ? "active" : ""}">${F.icons.shield}Admin</a>`);
+      a = F.h(`<a href="admin" data-nav="admin" class="${/\/admin(\.html)?$/.test(location.pathname) ? "active" : ""}">${F.icons.shield}Admin</a>`);
       nav.appendChild(a);
       F.sb.rpc("admin_overview").then(({ data }) => { if (data?.open_reports) { const s = F.h(`<span class="nav-badge">${data.open_reports}</span>`); a.appendChild(s); } });
     } else if (!p?.is_admin && a) a.remove();
