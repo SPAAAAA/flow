@@ -1910,3 +1910,13 @@ h3 .fi,.week-title .fi,.sup-head .fi{width:17px;height:17px;vertical-align:-3px;
   .wallet-chip.paper .pw-lbl{font-size:0}
   .wallet-chip.paper .pw-lbl::before{content:"Paper";font-size:12px}
 }
+
+/* ===== staff profile with balances hidden for everyone ===== */
+body.bal-private #kpis .v,body.bal-private .sens,body.bal-private .pc-big,body.bal-private .pc-profit,body.bal-private .pc-sol,body.bal-private .pc-v{position:relative;color:transparent!important;text-shadow:none!important;user-select:none}
+body.bal-private #kpis .v *,body.bal-private .sens *,body.bal-private .pc-big *,body.bal-private .pc-profit *,body.bal-private .pc-sol *,body.bal-private .pc-v *{visibility:hidden}
+body.bal-private #kpis .v::after,body.bal-private .sens::after,body.bal-private .pc-big::after,body.bal-private .pc-profit::after,body.bal-private .pc-sol::after,body.bal-private .pc-v::after{content:"••••••";position:absolute;inset:0;display:flex;align-items:center;color:var(--muted);letter-spacing:3px;visibility:visible;font-weight:700}
+body.bal-private td.num.sens::after,body.bal-private .sens::after{justify-content:flex-end}
+body.bal-private .pc-big{min-width:220px}
+body.bal-private .pc-chart{filter:blur(12px);pointer-events:none}
+body.bal-private .pc-tip,body.bal-private .pc-rank{visibility:hidden}
+#hb-pub svg{width:15px;height:15px}
