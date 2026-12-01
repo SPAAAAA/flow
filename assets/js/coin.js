@@ -113,6 +113,7 @@
       <div class="actions">
         <button class="btn btn-ghost btn-sm" data-star="${c.mint}" style="position:static">${F.watch.has(c.mint) ? F.icons.starFill : F.icons.star}</button>
         <button class="btn btn-ghost btn-sm" id="share">${F.icons.copy}Share</button>
+        ${F.lobby ? `<button class="btn btn-ghost btn-sm" id="tolobby">${F.ic("users")} Share to lobby</button>` : ""}
         ${F.alertModal ? `<button class="btn btn-ghost btn-sm" id="alertbtn">${F.icons.bell}Alert</button>` : ""}
         ${F.callToTeam ? `<button class="btn btn-ghost btn-sm" id="callteam">${F.ic("target")} Call to team</button>` : ""}
         ${c.dsUrl ? `<a class="btn btn-ghost btn-sm" href="${F.esc(c.dsUrl)}" target="_blank" rel="noopener">DEX Screener ${F.icons.ext}</a>` : ""}
@@ -120,6 +121,7 @@
       </div>`;
     F.$("#copyca").onclick = () => F.copy(c.mint, "Contract address copied");
     F.$("#share").onclick = () => F.copy(location.href, "Link copied");
+    const tl = F.$("#tolobby"); if (tl) tl.onclick = () => F.lobby.shareCoin(c.mint, c.symbol);
     const ab = F.$("#alertbtn"); if (ab) ab.onclick = () => F.alertModal(S.coin);
     const ct = F.$("#callteam"); if (ct) ct.onclick = () => F.callToTeam(S.coin);
   }

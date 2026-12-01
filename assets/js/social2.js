@@ -96,6 +96,7 @@
       case "team_call": return `${who} called <b>$${F.esc(n.symbol || "coin")}</b> to your team`;
       case "tip": return `${who} sent you <b>${n.sol_amount ? F.num(n.sol_amount, 4) : ""} SOL</b>`;
       case "mention": return `${who} mentioned you`;
+      case "lobby_invite": return `${who} invited you to the lobby <b>${F.esc(n.symbol || "")}</b>`;
       case "support": return n.symbol === "closed" ? `Staff closed your support ticket. <b>Rate the help you got</b>` : `${who} from staff replied to your support ticket`;
     }
     return who;
@@ -104,9 +105,10 @@
     if (n.type === "like" || n.type === "comment" || n.type === "mention") return n.post_id ? `post?p=${n.post_id}` : "post";
     if (n.type === "buy" || n.type === "sell" || n.type === "team_call") return `coin?c=${n.mint}`;
     if (n.type === "support") return "home?support=1";
+    if (n.type === "lobby_invite") return "#lobby";
     return `profile?a=${n.actor?.wallet || ""}`;
   }
-  const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target"), support: F.ic("chat") };
+  const icon = { like: F.ic("heart"), comment: F.ic("chat"), follow: F.ic("follow"), buy: F.ic("buy"), sell: F.ic("sell"), tip: F.ic("tip"), mention: F.ic("at"), team_call: F.ic("target"), support: F.ic("chat"), lobby_invite: F.ic("users") };
 
   function renderBell() {
     const slot = F.$("#bell-slot"); if (!slot) return;
@@ -119,14 +121,21 @@
     return N.list.map((n) => `<a class="notif ${n.read ? "" : "unread"}" href="${href(n)}">
       <span class="notif-ic">${icon[n.type] || "•"}</span>
       <img src="${F.avatarOf(n.actor)}" alt="">
-      <span class="notif-txt">${text(n)}<span class="muted"> · ${F.ago(Date.parse(n.created_at))}</span>${(n.type === "buy" || n.type === "team_call") && n.mint && F.qbBtn ? `<button class="notif-buy" data-qbuy="${F.esc(n.mint)}" data-sym="${F.esc(n.symbol || "")}">${F.ic("bolt")} Buy too · ${F.qb.amt} SOL</button>` : ""}</span></a>`).join("");
+      <span class="notif-txt">${text(n)}<span class="muted"> · ${F.ago(Date.parse(n.created_at))}</span>${(n.type === "buy" || n.type === "team_call") && n.mint && F.qbBtn ? `<button class="notif-buy" data-qbuy="${F.esc(n.mint)}" data-sym="${F.esc(n.symbol || "")}">${F.ic("bolt")} Buy too · ${F.qb.amt} SOL</button>` : ""}${n.type === "lobby_invite" ? `<span class="notif-acts"><button class="btn btn-primary btn-sm" data-ljoin="${F.esc(n.mint)}">Join</button><button class="btn btn-ghost btn-sm" data-ldecline="${F.esc(n.mint)}">Decline</button></span>` : ""}</span></a>`).join("");
   }
   function openPanel() {
     closePanel();
     N.open = true;
     const p = F.h(`<div class="notif-panel" id="notif-panel"><div class="notif-head"><b>Notifications</b><span style="display:flex;gap:12px">${F.alertsList ? '<button class="linkish" id="notif-alerts">' + F.ic("bell") + ' Price alerts</button>' : ""}${N.list.length ? '<button class="linkish" id="notif-clear">Clear all</button>' : ""}</span></div><div class="notif-list">${panelHtml()}</div></div>`);
     F.$("#bell-slot").appendChild(p);
-    p.addEventListener("click", (e) => e.stopPropagation());
+    p.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const j = e.target.closest("[data-ljoin],[data-ldecline]");
+      const inv = e.target.closest('a.notif[href="#lobby"]');
+      if (j || inv) e.preventDefault();
+      if (j && F.lobby) { closePanel(); F.lobby.respond(j.dataset.ljoin || j.dataset.ldecline, !!j.dataset.ljoin); }
+      else if (inv && F.lobby) { closePanel(); F.lobby.open(); }
+    });
     const na = F.$("#notif-alerts", p); if (na) na.onclick = () => { closePanel(); F.alertsList(); };
     const clr = F.$("#notif-clear", p);
     if (clr) clr.onclick = async () => { await F.sb.from("notifications").delete().eq("user_id", me().id); N.list = []; N.unread = 0; renderBell(); openPanel(); };
@@ -137,6 +146,7 @@
     }
   }
   function closePanel() { N.open = false; F.$("#notif-panel")?.remove(); }
+  document.addEventListener("flow:lobbyinvite", (e) => { N.list = N.list.filter((n) => !(n.type === "lobby_invite" && n.mint === e.detail)); renderBell(); });
 
   async function loadNotifications() {
     if (!me()) { N.list = []; N.unread = 0; N.forId = null; renderBell(); return; }

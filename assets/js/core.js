@@ -663,7 +663,7 @@
         <header class="topbar">
           <button class="menu-btn" id="menu-btn" aria-label="Menu">${F.icons.menu}</button>
           <div class="search" id="search">${F.icons.search}<input id="search-input" placeholder="Search coins or paste a contract / wallet address" autocomplete="off"><kbd>/</kbd></div>
-          <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div><div id="paper-slot"></div></div>
+          <div class="topbar-right"><div class="sol-chip hidden" id="sol-chip" title="SOL price"><i></i><span>SOL</span><b class="mono" id="sol-px"></b></div><div id="lobby-slot" class="bell-slot"></div><div id="bell-slot" class="bell-slot"></div><div id="wallet-slot"></div><div id="paper-slot"></div></div>
         </header>
         <div class="tape" id="tape" aria-label="Live prices"><div class="tape-track" id="tape-track"></div></div>
         <main class="content" id="content"></main>
