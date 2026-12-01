@@ -246,7 +246,7 @@
       const px = e.querySelector(".lb-coin-px"); const ch = c.chg?.h24;
       if (px) px.innerHTML = `${F.price(c.priceUsd)} ${ch != null ? `<span class="${ch >= 0 ? "up" : "down"}">${F.fmtPct(ch)}</span>` : ""} · MC ${F.usd(c.mcap)} · Liq ${F.usd(c.liq)}`;
       const risk = e.querySelector(".lb-coin-risk");
-      if (risk && c.liq != null && c.mcap && c.liq < c.mcap * 0.03) risk.innerHTML = `${F.ic("warn")} Very low liquidity for its size. Be careful.`;
+      if (risk && c.liq != null && (c.liq < 10000 || (c.mcap && c.mcap < 5e6 && c.liq < c.mcap * 0.03))) risk.innerHTML = `${F.ic("warn")} Very low liquidity for its size. Be careful.`;
     });
   }
 
