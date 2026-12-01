@@ -230,8 +230,23 @@
       const cur = best.get(mint);
       if (!cur || score > cur._s) best.set(mint, Object.assign(p, { _s: score }));
     }
-    return [...best.values()].map((p) => F.pairToCoin(p, meta[p.baseToken.address]));
+    const coins = [...best.values()].map((p) => F.pairToCoin(p, meta[p.baseToken.address]));
+    F.rememberPairs(coins);
+    return coins;
   };
+  // mint -> pool, so a coin page can start loading its chart before the coin lookup returns
+  let pairMap = null;
+  const pairsLoad = () => pairMap || (pairMap = (() => { try { return JSON.parse(localStorage.getItem("flow_pairs") || "{}"); } catch { return {}; } })());
+  F.rememberPairs = (coins) => {
+    try {
+      const m = pairsLoad(); let n = 0;
+      for (const c of coins || []) if (c?.mint && c.pair && m[c.mint] !== c.pair) { delete m[c.mint]; m[c.mint] = c.pair; n++; }
+      if (!n) return;
+      const keys = Object.keys(m); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach((k) => delete m[k]);
+      localStorage.setItem("flow_pairs", JSON.stringify(m));
+    } catch {}
+  };
+  F.pairOf = (mint) => { try { return pairsLoad()[mint] || null; } catch { return null; } };
   // Coin data comes from token creators (anyone). Strip anything that could become HTML/script and
   // only allow http(s) links, so a coin named "<img onerror=…>" is shown as plain text and can't run code.
   F.cleanText = (v, max = 64) => String(v ?? "").replace(/[<>"'`&\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -288,13 +303,41 @@
   /* ================= GeckoTerminal (charts + trades) ================= */
   const GT = "https://api.geckoterminal.com/api/v2";
   const GTH = { Accept: "application/json;version=20230302" };
+  /* The free chart API allows ~30 calls a minute per visitor. When this browser hits that limit
+     (the answer comes back blocked), we switch to FLOW's own backup route for a minute: a small
+     Supabase function that fetches the same data and shares it between visitors. */
+  let gtBackupUntil = 0;
+  const gtBackup = (path, q) => `${CFG.supabaseUrl}/functions/v1/gt?p=${encodeURIComponent(path)}${q ? "&" + q : ""}`;
+  const gtJSON = async (path, q, ttl) => {
+    if (Date.now() > gtBackupUntil) {
+      try {
+        const r = await fetch(`${GT}${path}${q ? "?" + q : ""}`, { headers: GTH });
+        if (r.ok) return r.json();
+        if (r.status !== 429) throw new Error(`HTTP ${r.status}`);
+      } catch (e) { if (!(e instanceof TypeError) && !/429/.test(e.message)) throw e; } // blocked = rate limited
+      gtBackupUntil = Date.now() + 60000;
+    }
+    const r = await fetch(gtBackup(path, q));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  };
+  const gtMem = new Map();
+  const gtGet = (path, q, ttl) => {
+    const k = path + "?" + q, hit = gtMem.get(k);
+    if (hit && Date.now() - hit.t < ttl) return hit.p;
+    const p = gtJSON(path, q, ttl);
+    gtMem.set(k, { t: Date.now(), p });
+    p.catch(() => gtMem.delete(k));
+    if (gtMem.size > 200) gtMem.delete(gtMem.keys().next().value);
+    return p;
+  };
   F.gecko = {
     async ohlcv(pool, tf, agg, limit = 300) {
-      const r = await F.getJSON(`${GT}/networks/solana/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd`, { ttl: 8000, headers: GTH });
+      const r = await gtGet(`/networks/solana/pools/${pool}/ohlcv/${tf}`, `aggregate=${agg}&limit=${limit}&currency=usd`, 8000);
       return (r.data?.attributes?.ohlcv_list || []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4], value: c[5] })).sort((a, b) => a.time - b.time);
     },
     async trades(pool, ttl = 12000) {
-      const r = await F.getJSON(`${GT}/networks/solana/pools/${pool}/trades`, { ttl, headers: GTH });
+      const r = await gtGet(`/networks/solana/pools/${pool}/trades`, "", ttl);
       return (r.data || []).map((d) => {
         const a = d.attributes;
         const buy = a.kind === "buy";

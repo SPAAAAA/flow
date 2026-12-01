@@ -295,7 +295,8 @@
     if (c) { if (c.priceUsd && c.mcap) c.mcap = (c.mcap / c.priceUsd) * p; c.priceUsd = p; }
     S.statsDirty = true;
     liveTrade();
-    if (!chart || !lastData.length) return;
+    if (!chart) return;
+    if (!lastData.length) { const r0 = resOf(); paint([newBar(Math.floor(now / r0) * r0, p, p)], false); return; }
     const res = resOf(), m = mult(), b = Math.floor(now / res) * res;
     let last = lastData[lastData.length - 1];
     if (b < last.time) return;
@@ -329,10 +330,11 @@
     try { await openFeed(c); } finally { feed.starting = false; }
   }
   async function openFeed(c) {
-    await refreshSolUsd();
+    const solP = feed.solUsd ? null : refreshSolUsd();
     let plan;
     try {
       const a = await rpcCall("getAccountInfo", [c.pair, { encoding: "base64" }]);
+      if (solP) await solP;
       const owner = a?.value?.owner, d = a?.value ? b64(a.value.data[0]) : null;
       const key = (o) => b58(d.slice(o, o + 32));
       if (owner === PROG.pumpCurve) {
@@ -422,6 +424,15 @@
   }
   setInterval(pollPrice, 1500);
 
+  function saveCandles(ck, data) {
+    try {
+      const idx = JSON.parse(localStorage.getItem("flow_oc_idx") || "[]").filter((k) => k !== ck);
+      idx.push(ck);
+      while (idx.length > 12) localStorage.removeItem(idx.shift());
+      localStorage.setItem(ck, JSON.stringify({ at: Date.now(), d: data.slice(-400) }));
+      localStorage.setItem("flow_oc_idx", JSON.stringify(idx));
+    } catch {}
+  }
   async function loadChart(fit) {
     const c = S.coin;
     F.$$("#tfbar [data-tf]").forEach((b) => b.classList.toggle("active", b.dataset.tf === S.tf));
@@ -431,12 +442,20 @@
     if (!window.LightweightCharts) { F.$("#chart").innerHTML = `<div class="chart-msg">The chart couldn't load. <a href="https://dexscreener.com/solana/${F.esc(c.pair)}" target="_blank" rel="noopener">Open on DEX Screener</a></div>`; return; }
     initChart();
     const [tf, agg] = TF[S.tf];
+    const ck = `flow_oc:${c.pair}:${S.tf}`;
+    // a coin opened before shows its last candles at once, then updates
+    if (!lastData.length || chartPool !== c.pair || S.chartTf !== S.tf) {
+      S.chartTf = S.tf;
+      try { const sv = JSON.parse(localStorage.getItem(ck) || "null"); if (sv && Date.now() - sv.at < 6 * 3600e3 && sv.d?.length) { paint(sv.d, true); chartPool = c.pair; } } catch {}
+    }
+    startFeed();
+    S.chartAt = Date.now();
     try {
       const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
       if (!data.length) throw new Error("no candles");
       paint(data, fit || chartPool !== c.pair);
       chartPool = c.pair;
-      startFeed();
+      saveCandles(ck, data);
     } catch (e) {
       // usually the free chart API rate limit: keep what's on screen and retry shortly
       if (!lastData.length) {
@@ -444,7 +463,7 @@
         if (!m.isConnected) F.$("#chart").appendChild(m);
         m.textContent = "Loading chart…";
       }
-      clearTimeout(S.chartRetry); S.chartRetry = setTimeout(() => loadChart(!lastData.length), 4000);
+      clearTimeout(S.chartRetry); S.chartRetry = setTimeout(() => loadChart(!lastData.length), lastData.length ? 8000 : 2000);
     }
   }
   F.$("#tfbar").onclick = (e) => {
@@ -933,6 +952,8 @@
 
   /* ---------------- boot ---------------- */
   (async () => {
+    const knownPool = F.pairOf && F.pairOf(mint);
+    if (knownPool) { const [tf, agg] = TF[S.tf]; F.gecko.ohlcv(knownPool, tf, agg, 1000).catch(() => {}); }
     await loadCoin();
     loadChart(true); loadTrades(); loadInfo(); loadBalances(); renderPos();
     refreshSol().then(() => { updateTradeLabels(); renderPos(); });
@@ -944,6 +965,6 @@
   })();
   setInterval(() => { if (!document.hidden) { loadCoin(); if (S.paper) renderPaperPos(); } }, 12000);
   setInterval(() => { if (!document.hidden) refreshSol(); }, 60000);
-  setInterval(() => { if (!document.hidden) loadChart(false); }, 10000);
+  setInterval(() => { if (!document.hidden && Date.now() - (S.chartAt || 0) > (feed.ok ? 60000 : 15000)) loadChart(false); }, 5000);
   setInterval(() => { if (!document.hidden && S.tab === "trades") loadTrades(); }, 20000);
 })();

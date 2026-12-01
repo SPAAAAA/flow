@@ -317,7 +317,7 @@
       setInterval(() => { if (tab !== "sol" || !queue.length) return; const t = queue.shift(); shown.unshift(t); shown = shown.slice(0, 10); drawSol(t.tx); }, 1400);
       setInterval(() => { if (tab === "sol") drawSol(); }, 15000);
       pick().then(async () => { for (let k = 0; k < Math.min(3, pools.length); k++) await poll(); });
-      setInterval(poll, 6000);
+      setInterval(poll, 10000); // stays well under the chart API's per-visitor limit
       setInterval(pick, 300000);
     }
     let items = [];
