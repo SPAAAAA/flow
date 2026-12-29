@@ -394,9 +394,13 @@
     if (!usdPer) return;
     const p = (Math.abs(dQ) / Math.abs(dT)) * usdPer;
     // ignore odd prints (several opposite swaps in one block can net out to nonsense)
-    const ref = S.live?.p || S.coin?.priceUsd;
-    if (ref && (p > ref * 1.4 || p < ref / 1.4) && (feed.odd = (feed.odd || 0) + 1) < 3) return;
-    feed.odd = 0;
+    const recent = ticks.slice(-5).map((k) => k.p).sort((a, b) => a - b);
+    const ref = recent.length >= 3 ? recent[Math.floor(recent.length / 2)] : S.live?.p || S.coin?.priceUsd;
+    if (ref && (p > ref * 1.15 || p < ref / 1.15)) {
+      // a real move shows up again in the next swap; one lone print far away is netting noise
+      if (!feed.oddP || Math.abs(p / feed.oddP - 1) > 0.06) { feed.oddP = p; return; }
+    }
+    feed.oddP = null;
     onTick(p, Math.abs(dQ) * usdPer);
   }
   // bonding curve: spot price = virtual SOL / virtual tokens (token decimals read from the mint)
@@ -410,7 +414,14 @@
     onTick((vSol / vTok) * feed.solUsd, v);
   }
   setInterval(refreshSolUsd, 30000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !feed.ws) startFeed(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (!feed.ws) startFeed();
+    else if (Date.now() - (feed.at || 0) > 15000) { feed.tries = 0; try { feed.ws.close(); } catch {} } // reconnects right away
+    if (Date.now() - (S.chartAt || 0) > 20000) loadChart(false);
+  });
+  // keep the connection open on quiet coins (idle sockets get closed by the server)
+  setInterval(() => { if (feed.ws?.readyState === 1) try { feed.ws.send(JSON.stringify({ jsonrpc: "2.0", id: 0, method: "ping" })); } catch {} }, 30000);
 
   // fallback: Jupiter price (a second or two behind) while the on-chain feed isn't delivering
   let tickBusy = false, tickWait = 0;
@@ -435,6 +446,19 @@
       localStorage.setItem("flow_oc_idx", JSON.stringify(idx));
     } catch {}
   }
+  /* The candle API is ~1 minute behind. Its trade list is only a few seconds behind, so the trades
+     between its last candle and the first live tick are added as ticks: no flat gap before "now". */
+  const bfSeen = new Set();
+  async function backfill(pool, apiLast) {
+    try {
+      const tr = await F.gecko.trades(pool, 4000);
+      const firstLive = ticks.find((k) => !k.bf)?.t ?? Infinity;
+      const add = tr.filter((t) => t.price > 0 && t.tx && !bfSeen.has(t.tx) && t.time / 1000 >= apiLast && t.time / 1000 < firstLive)
+        .map((t) => { bfSeen.add(t.tx); return { t: t.time / 1000, p: t.price, v: t.usd || 0, bf: true }; });
+      if (!add.length) return;
+      ticks.push(...add); ticks.sort((a, b) => a.t - b.t);
+    } catch {}
+  }
   async function loadChart(fit) {
     const c = S.coin;
     F.$$("#tfbar [data-tf]").forEach((b) => b.classList.toggle("active", b.dataset.tf === S.tf));
@@ -455,6 +479,7 @@
     try {
       const data = await F.gecko.ohlcv(c.pair, tf, agg, 1000);
       if (!data.length) throw new Error("no candles");
+      await backfill(c.pair, data[data.length - 1].time);
       paint(data, fit || chartPool !== c.pair);
       chartPool = c.pair;
       saveCandles(ck, data);
