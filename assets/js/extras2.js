@@ -178,6 +178,7 @@
   }
   function applyCos(root = document) {
     F.$$('a[href*="profile?a="]', root).forEach((a) => {
+      if (a.closest(".pw-menu,.dropdown")) return;
       let w; try { w = new URL(a.href).searchParams.get("a"); } catch { return; }
       if (!w) return;
       applyTeamTag(a, w);
