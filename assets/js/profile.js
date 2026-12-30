@@ -192,7 +192,8 @@
     const sold = all.filter((x) => +x.p.sell_tokens > 0), wins = sold.filter((x) => x.d.profit > 0).length;
     const cards = sold.map((x) => x.d), cardIx = new Map(sold.map((x, i) => [x.p.mint, i]));
     const sgn = (v) => (v > 0.004 ? "+" : "") + F.money(v);
-    b.innerHTML = `<div class="pnl-tab">${pnlSwitch()}<div class="kpis" style="margin-bottom:14px">
+    const mine = F.auth.isMe(addr);
+    b.innerHTML = `<div class="pnl-tab">${pnlSwitch()}${mine ? `<div class="pnl-reset"><button class="pw-reset" id="pnl-reset">Reset to $100</button><span class="muted" id="pnl-reset-why">Start over with $100 of paper money. Trades from before the reset leave your paper stats.</span></div>` : ""}<div class="kpis" style="margin-bottom:14px">
         <div class="stat"><div class="l">Paper PnL</div><div class="v ${cls(tot)}">${sgn(tot)}</div></div>
         <div class="stat"><div class="l">Paper cash</div><div class="v">${F.money(+paperAcc.balance)}</div></div>
         <div class="stat"><div class="l">Open positions</div><div class="v">${F.money(openVal)}</div></div>
@@ -209,6 +210,10 @@
       </tbody></table></div>
       <p class="note">Paper trades use $100 of practice money at live prices, since the member's last reset. <a href="leaderboard?tab=paper" style="color:var(--text-2)">Paper leaderboard</a></p></div>`;
     wirePnlSwitch();
+    if (mine && F.$("#pnl-reset") && F.paperResetBtn) {
+      const st = F.paperResetBtn(F.$("#pnl-reset"), paperAcc, () => { paperAcc = null; renderPnl(); });
+      if (!st.ok) F.$("#pnl-reset-why").textContent = st.why;
+    }
     b.onclick = (e) => { const s = e.target.closest("[data-card]"); if (s) { e.stopPropagation(); return F.openTradeCard(cards[Number(s.dataset.card)], member); } };
   }
   document.addEventListener("flow:cardbg", () => { if (F.auth.isMe(addr)) { member = F.auth.profile; if (S.tab === "pnl") renderPnl(); } });

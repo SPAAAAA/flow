@@ -600,11 +600,8 @@
     F.$("#wchip").onclick = (e) => {
       e.stopPropagation();
       const ex = F.$("#wdrop"); if (ex) return ex.remove();
-      const d = F.h(paper ? `<div class="dropdown" id="wdrop">
-        <a href="profile?a=${pk}&tab=pnl&pnl=paper">${F.icons.user}My paper trades</a>
-        <a href="leaderboard?tab=paper">${F.ic ? F.ic("trophy") : ""}Paper leaderboard</a>
-        <button data-act="paperoff">${F.icons.logout}Back to my real wallet</button></div>`
-        : `<div class="dropdown" id="wdrop">
+      if (paper) return F.openPaperMenu(pk);
+      const d = F.h(`<div class="dropdown" id="wdrop">
         <a href="profile?a=${pk}">${F.icons.user}My profile</a>
         <button data-act="copy">${F.icons.copy}Copy address</button>
         <a href="${F.solscanAcc(pk)}" target="_blank" rel="noopener">${F.icons.ext}View on Solscan</a>
@@ -614,11 +611,65 @@
         const a = ev.target.closest("[data-act]")?.dataset.act;
         if (a === "copy") F.copy(pk, "Address copied");
         if (a === "out") F.wallet.disconnect();
-        if (a === "paperoff") F.setPaperMode(false);
       };
       F.$("#wchip").appendChild(d);
       setTimeout(() => document.addEventListener("click", () => d.remove(), { once: true }));
     };
+  };
+
+  /* paper wallet panel: balance, reset, links */
+  F.paperResetState = (acc) => {
+    const traded = (acc?.positions || []).length > 0;
+    const next = acc?.reset_at ? new Date(acc.reset_at).getTime() + 864e5 : 0;
+    if (traded && next > Date.now()) {
+      const h = Math.ceil((next - Date.now()) / 36e5);
+      return { ok: false, why: `You can reset again in ${h} hour${h > 1 ? "s" : ""}` };
+    }
+    return { ok: true };
+  };
+  F.paperResetBtn = (btn, acc, after) => {
+    const st = F.paperResetState(acc);
+    btn.disabled = !st.ok;
+    if (!st.ok) { btn.textContent = "Reset to $100"; btn.title = st.why; return st; }
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = "Tap again to reset"; btn.classList.add("sure"); return; }
+      btn.disabled = true; btn.textContent = "Resetting…";
+      try { await F.paper.reset(); F.toast("Paper wallet reset", "You have $100 of paper money again."); after && after(); }
+      catch (er) { F.toast("Couldn't reset", F.esc(er.message), "warn"); btn.disabled = false; btn.textContent = "Reset to $100"; delete btn.dataset.sure; btn.classList.remove("sure"); }
+    };
+    return st;
+  };
+  F.openPaperMenu = (pk) => {
+    const chip = F.$("#wchip"); if (!chip) return;
+    const signed = !!F.auth?.profile;
+    const d = F.h(`<div class="pw-menu" id="wdrop" role="dialog" aria-label="Paper wallet">
+      <div class="pw-top"><span class="pw-tag">Paper wallet</span><span class="pw-sub">Practice money</span></div>
+      <div class="pw-bal"><b id="pwm-usd">…</b><span id="pwm-sol"></span></div>
+      <div class="pw-meta" id="pwm-meta">${signed ? "&nbsp;" : "Sign in to use paper trading"}</div>
+      ${signed ? `<button class="pw-reset" id="pwm-reset" disabled>Reset to $100</button><div class="pw-why" id="pwm-why" hidden></div>` : ""}
+      <div class="pw-links">
+        <a href="profile?a=${pk}&tab=pnl&pnl=paper"><span>My paper trades</span></a>
+        <a href="leaderboard?tab=paper"><span>Paper leaderboard</span></a>
+        <button data-act="paperoff"><span>Back to my real wallet</span></button>
+      </div></div>`);
+    d.onclick = (ev) => {
+      ev.stopPropagation();
+      if (ev.target.closest("[data-act=paperoff]")) { d.remove(); F.setPaperMode(false); }
+      else if (ev.target.closest("a")) d.remove();
+    };
+    chip.appendChild(d);
+    setTimeout(() => document.addEventListener("click", function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener("click", off); } }));
+    if (!signed) return;
+    Promise.all([F.paper.me(), F.solUsd ? F.solUsd().catch(() => null) : null]).then(([acc, su]) => {
+      const usd = +acc.balance;
+      F.$("#pwm-usd").textContent = F.money ? F.money(usd) : "$" + usd.toFixed(2);
+      if (su) F.$("#pwm-sol").textContent = (usd / su).toFixed(3) + " SOL";
+      const n = (acc.positions || []).length, since = acc.reset_at ? F.ago(new Date(acc.reset_at).getTime()) + " ago" : null;
+      F.$("#pwm-meta").textContent = `${since ? "Reset " + since + " · " : ""}${n} coin${n === 1 ? "" : "s"} traded`;
+      const st = F.paperResetBtn(F.$("#pwm-reset"), acc, () => { d.remove(); F.renderWallet(); });
+      if (!st.ok) { const w = F.$("#pwm-why"); w.hidden = false; w.textContent = st.why; }
+    }).catch(() => { F.$("#pwm-usd").textContent = "—"; });
   };
 
   /* ================= Layout ================= */
